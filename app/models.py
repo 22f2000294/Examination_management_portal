@@ -96,6 +96,12 @@ class ExaminationRubric(db.Model):
     maximum_marks = db.Column(db.Integer, nullable=False)
 
     examination = db.relationship("Examination", backref="rubrics")
+    __table_args__ = (
+        db.CheckConstraint(
+            "maximum_marks > 0",
+            name="check_positive_rubric_marks"
+        ),
+    )
 
 
 class ExaminationSlot(db.Model):
@@ -126,6 +132,10 @@ class ExaminationSlot(db.Model):
         db.CheckConstraint(
             "capacity > 0",
             name="check_positive_capacity"
+        ),
+        db.CheckConstraint(
+            "end_time > start_time",
+            name="check_valid_slot_time"
         ),
     )
 
