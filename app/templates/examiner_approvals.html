@@ -1,0 +1,48 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examiner Approvals</title>
+</head>
+<body>
+    <h1>Pending Examiner Approvals</h1>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    {% if examiners %}
+        <table border="1" cellpadding="8">
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Action</th>
+            </tr>
+
+            {% for examiner in examiners %}
+                <tr>
+                    <td>{{ examiner.id }}</td>
+                    <td>{{ examiner.name }}</td>
+                    <td>{{ examiner.email }}</td>
+                    <td>
+                        <form method="POST"
+                              action="{{ url_for('auth.approve_examiner', user_id=examiner.id) }}">
+                            <button type="submit">Approve</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% else %}
+        <p>No pending examiners found.</p>
+    {% endif %}
+
+    <p><a href="{{ url_for('auth.admin_dashboard') }}">Back to Dashboard</a></p>
+    <p><a href="{{ url_for('auth.logout') }}">Logout</a></p>
+</body>
+</html>
