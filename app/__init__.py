@@ -30,6 +30,13 @@ def create_app():
 
     @app.route("/")
     def home():
-        return "Examination Management Portal is running!"
+        from flask import get_flashed_messages
+
+        messages = get_flashed_messages()
+        message_text = "".join(
+            f"<p>{message}</p>" for message in messages
+        )
+
+        return message_text + "Examination Management Portal is running!"
 
     return app

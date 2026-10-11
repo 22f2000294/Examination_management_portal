@@ -1,0 +1,19 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examiner Dashboard</title>
+</head>
+<body>
+    <h1>Examination Management Portal</h1>
+    <h2>Examiner Dashboard</h2>
+
+    <p>Welcome, {{ current_user.name }}!</p>
+
+    <p>You are logged in as an Examiner.</p>
+
+    <a href="{{ url_for('auth.logout') }}">Logout</a>
+</body>
+</html>
