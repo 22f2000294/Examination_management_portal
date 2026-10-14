@@ -1,0 +1,43 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Update Examiner Profile</title>
+</head>
+<body>
+    <h1>Update Examiner Profile</h1>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+        <label for="department">Department:</label>
+        <input type="text" id="department" name="department"
+               value="{{ profile.department or '' }}">
+        <br><br>
+
+        <label for="qualification">Qualification:</label>
+        <input type="text" id="qualification" name="qualification"
+               value="{{ profile.qualification or '' }}">
+        <br><br>
+
+        <label for="specialization">Specialization:</label>
+        <input type="text" id="specialization" name="specialization"
+               value="{{ profile.specialization or '' }}">
+        <br><br>
+
+        <button type="submit">Save Profile</button>
+    </form>
+
+    <p>
+        <a href="{{ url_for('auth.examiner_dashboard') }}">
+            Back to Examiner Dashboard
+        </a>
+    </p>
+</body>
+</html>

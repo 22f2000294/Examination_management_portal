@@ -85,6 +85,7 @@
                     <th>Capacity</th>
                     <th>Status</th>
                     <th>Action</th>
+                    <th>Edit Slot</th>
                     <th>Reassign Examiner</th>
                 </tr>
             </thead>
@@ -123,6 +124,15 @@
                             <a href="{{ url_for('auth.reassign_examiner', slot_id=slot.id) }}">
                                 Reassign
                             </a>
+                        </td>
+                        <td>
+                            {% if not slot.examination.booking_open %}
+                                <a href="{{ url_for('auth.edit_slot', slot_id=slot.id) }}">
+                                    Edit
+                                </a>
+                            {% else %}
+                                Editing closed
+                            {% endif %}
                         </td>
 
                     </tr>

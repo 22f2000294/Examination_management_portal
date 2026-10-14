@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booked Students</title>
+</head>
+<body>
+    <h1>Examination Management Portal</h1>
+    <h2>Booked Students</h2>
+
+    <h3>{{ slot.examination.title }}</h3>
+
+    <p><strong>Slot ID:</strong> {{ slot.id }}</p>
+    <p><strong>Date:</strong> {{ slot.slot_date }}</p>
+    <p><strong>Start Time:</strong> {{ slot.start_time }}</p>
+    <p><strong>End Time:</strong> {{ slot.end_time }}</p>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    {% if bookings %}
+        <table border="1" cellpadding="8">
+            <thead>
+                <tr>
+                    <th>Booking ID</th>
+                    <th>Student Name</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th>Marks</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for booking in bookings %}
+                    <tr>
+                        <td>{{ booking.id }}</td>
+                        <td>{{ booking.student.name }}</td>
+                        <td>{{ booking.student.email }}</td>
+                        <td>{{ booking.status }}</td>
+                        <td>
+                            {{ booking.marks_obtained
+                            if booking.marks_obtained is not none
+                            else "Not evaluated" }}
+                        </td>
+                        <td>
+                            {% if booking.status != "Cancelled" %}
+                                <a href="{{ url_for(
+                                    'auth.evaluate_booking',
+                                    booking_id=booking.id
+                                ) }}">Evaluate / Edit Evaluation</a>
+                            {% else %}
+                                Not available
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No students have booked this slot yet.</p>
+    {% endif %}
+
+    <p>
+        <a href="{{ url_for('auth.examiner_dashboard') }}">
+            Back to Examiner Dashboard
+        </a>
+    </p>
+</body>
+</html>

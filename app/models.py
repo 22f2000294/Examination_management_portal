@@ -206,3 +206,43 @@ class Booking(db.Model):
             name="check_booking_status"
         ),
     )
+
+    
+class BookingRubricScore(db.Model):
+    __tablename__ = "booking_rubric_scores"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    booking_id = db.Column(
+        db.Integer,
+        db.ForeignKey("bookings.id"),
+        nullable=False
+    )
+
+    rubric_id = db.Column(
+        db.Integer,
+        db.ForeignKey("examination_rubrics.id"),
+        nullable=False
+    )
+
+    marks_awarded = db.Column(db.Float, nullable=False)
+
+    booking = db.relationship(
+        "Booking",
+        backref=db.backref("rubric_scores", cascade="all, delete-orphan")
+    )
+
+    rubric = db.relationship("ExaminationRubric")
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "booking_id",
+            "rubric_id",
+            name="unique_booking_rubric_score"
+        ),
+        db.CheckConstraint(
+            "marks_awarded >= 0",
+            name="check_nonnegative_rubric_score"
+        ),
+    )
+

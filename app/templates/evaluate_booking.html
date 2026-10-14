@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluate Student</title>
+</head>
+<body>
+    <h1>Examination Management Portal</h1>
+    <h2>Evaluate Student</h2>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <h3>Student Details</h3>
+
+    <p><strong>Name:</strong> {{ booking.student.name }}</p>
+    <p><strong>Email:</strong> {{ booking.student.email }}</p>
+    <p><strong>Examination:</strong>
+        {{ booking.slot.examination.title }}
+    </p>
+    <p><strong>Slot ID:</strong> {{ booking.slot_id }}</p>
+    <p><strong>Booking Status:</strong> {{ booking.status }}</p>
+
+    <hr>
+
+    <h3>Rubric-Based Evaluation</h3>
+    <p>Maximum examination marks: {{ total_marks }}</p>
+
+    {% if rubrics %}
+        <form method="POST">
+
+            <table border="1" cellpadding="8">
+                <thead>
+                    <tr>
+                        <th>Criterion</th>
+                        <th>Description</th>
+                        <th>Maximum Marks</th>
+                        <th>Marks Awarded</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rubric in rubrics %}
+                        <tr>
+                            <td>{{ rubric.criterion }}</td>
+                            <td>{{ rubric.description or 'N/A' }}</td>
+                            <td>{{ rubric.maximum_marks }}</td>
+                            <td>
+                                <input
+                                    type="number"
+                                    name="rubric_{{ rubric.id }}"
+                                    min="0"
+                                    max="{{ rubric.maximum_marks }}"
+                                    step="any"
+                                    value="{{ saved_scores[rubric.id].marks_awarded if rubric.id in saved_scores else '' }}"
+                                    required
+                                >
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <br>
+
+            <label for="feedback">Feedback / Remarks:</label>
+            <br>
+            <textarea
+                id="feedback"
+                name="feedback"
+                rows="5"
+                cols="40"
+            >{{ booking.feedback or '' }}</textarea>
+
+            <br><br>
+
+            <button type="submit">Save Evaluation</button>
+        </form>
+    {% else %}
+        <p>No evaluation rubrics have been configured for this examination.</p>
+        <p>Please ask the Admin to add rubric criteria before evaluating students.</p>
+    {% endif %}
+
+    <p>
+        <a href="{{ url_for(
+            'auth.examiner_slot_bookings',
+            slot_id=booking.slot_id
+        ) }}">Back to Booked Students</a>
+    </p>
+</body>
+</html>

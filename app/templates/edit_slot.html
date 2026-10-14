@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Examination Slot</title>
+</head>
+<body>
+    <h1>Examination Management Portal</h1>
+    <h2>Edit Examination Slot</h2>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <p><strong>Examination:</strong> {{ slot.examination.title }}</p>
+
+    <form method="POST">
+        <label for="examiner_id">Examiner:</label>
+        <select id="examiner_id" name="examiner_id" required>
+            {% for examiner in examiners %}
+                <option value="{{ examiner.id }}"
+                    {% if examiner.id == slot.examiner_id %}selected{% endif %}>
+                    {{ examiner.name }} ({{ examiner.email }})
+                </option>
+            {% endfor %}
+        </select>
+        <br><br>
+
+        <label for="slot_date">Slot Date:</label>
+        <input type="date" id="slot_date" name="slot_date"
+               value="{{ slot.slot_date }}" required>
+        <br><br>
+
+        <label for="start_time">Start Time:</label>
+        <input type="time" id="start_time" name="start_time"
+               value="{{ slot.start_time.strftime('%H:%M') }}" required>
+        <br><br>
+
+        <label for="end_time">End Time:</label>
+        <input type="time" id="end_time" name="end_time"
+               value="{{ slot.end_time.strftime('%H:%M') }}" required>
+        <br><br>
+
+        <label for="capacity">Capacity:</label>
+        <input type="number" id="capacity" name="capacity"
+               min="1" value="{{ slot.capacity }}" required>
+        <br><br>
+
+        <button type="submit">Save Changes</button>
+    </form>
+
+    <br>
+    <a href="{{ url_for('auth.manage_slots') }}">Back to Manage Slots</a>
+</body>
+</html>

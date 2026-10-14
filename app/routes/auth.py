@@ -152,6 +152,7 @@ def student_dashboard():
     return render_template("student_dashboard.html")
 
 
+
 @auth_bp.route("/examiner/dashboard")
 @login_required
 def examiner_dashboard():
@@ -164,7 +165,70 @@ def examiner_dashboard():
         flash("Your examiner account is awaiting approval.")
         return redirect(url_for("auth.login"))
 
-    return render_template("examiner_dashboard.html")
+    from app.models import ExaminationSlot, Booking
+
+    assigned_slots = ExaminationSlot.query.filter_by(
+        examiner_id=current_user.id
+    ).all()
+
+    assigned_slot_ids = [slot.id for slot in assigned_slots]
+
+    total_slots = len(assigned_slots)
+
+    total_examinations = len({
+        slot.examination_id for slot in assigned_slots
+    })
+
+    total_bookings = Booking.query.filter(
+        Booking.slot_id.in_(assigned_slot_ids)
+    ).count() if assigned_slot_ids else 0
+
+    pending_evaluations = Booking.query.filter(
+        Booking.slot_id.in_(assigned_slot_ids),
+        Booking.status == "Completed",
+        Booking.marks_obtained.is_(None)
+    ).count() if assigned_slot_ids else 0
+
+    return render_template(
+        "examiner_dashboard.html",
+        assigned_slots=assigned_slots,
+        total_slots=total_slots,
+        total_examinations=total_examinations,
+        total_bookings=total_bookings,
+        pending_evaluations=pending_evaluations
+    )
+
+
+
+@auth_bp.route("/examiner/slots/<int:slot_id>/bookings")
+@login_required
+def examiner_slot_bookings(slot_id):
+    from app.models import ExaminationSlot, Booking
+
+    if current_user.role != "Examiner":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    if not current_user.is_approved:
+        flash("Your examiner account is awaiting approval.")
+        return redirect(url_for("auth.examiner_dashboard"))
+
+    slot = ExaminationSlot.query.filter_by(
+        id=slot_id,
+        examiner_id=current_user.id
+    ).first_or_404()
+
+    bookings = Booking.query.filter_by(
+        slot_id=slot.id
+    ).order_by(Booking.id.asc()).all()
+
+    return render_template(
+        "examiner_slot_bookings.html",
+        slot=slot,
+        bookings=bookings
+    )
+
+
 
 
 
@@ -845,8 +909,11 @@ def manage_slots():
             flash("Please enter a valid date and time.")
             return redirect(url_for("auth.manage_slots"))
 
+        
         if not examination or not examiner:
             flash("Select a valid examination and approved examiner.")
+        elif slot_date < datetime.now().date():
+            flash("Slot date cannot be in the past.")
         elif capacity is None or capacity <= 0:
             flash("Capacity must be greater than zero.")
         elif end_time <= start_time:
@@ -866,6 +933,7 @@ def manage_slots():
 
             flash("Examination slot created successfully.")
             return redirect(url_for("auth.manage_slots"))
+
 
     examinations = Examination.query.filter_by(
         is_active=True
@@ -891,6 +959,7 @@ def manage_slots():
 
 
 
+
 @auth_bp.route("/admin/slots/<int:slot_id>/toggle", methods=["POST"])
 @login_required
 def toggle_slot(slot_id):
@@ -898,11 +967,24 @@ def toggle_slot(slot_id):
         flash("You are not authorized to perform this action.")
         return redirect(url_for("home"))
 
-    from app.models import ExaminationSlot
+    from app.models import ExaminationSlot, Booking
 
     slot = ExaminationSlot.query.get_or_404(slot_id)
-    slot.is_active = not slot.is_active
 
+    # Prevent deactivation if students have already booked this slot.
+    if slot.is_active:
+        existing_bookings = Booking.query.filter_by(
+            slot_id=slot.id
+        ).first()
+
+        if existing_bookings:
+            flash(
+                "This slot cannot be deactivated because it has "
+                "existing student bookings."
+            )
+            return redirect(url_for("auth.manage_slots"))
+
+    slot.is_active = not slot.is_active
     db.session.commit()
 
     if slot.is_active:
@@ -911,6 +993,89 @@ def toggle_slot(slot_id):
         flash("Examination slot deactivated successfully.")
 
     return redirect(url_for("auth.manage_slots"))
+
+
+
+@auth_bp.route("/admin/slots/<int:slot_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_slot(slot_id):
+    from datetime import datetime
+    from app.models import ExaminationSlot, User
+
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    slot = ExaminationSlot.query.get_or_404(slot_id)
+
+    # Editing is allowed only before student booking opens.
+    if slot.examination.booking_open:
+        flash("This slot cannot be edited after student booking opens.")
+        return redirect(url_for("auth.manage_slots"))
+
+    examiners = User.query.filter_by(
+        role="Examiner",
+        is_active=True,
+        is_approved=True
+    ).all()
+
+    if request.method == "POST":
+        slot_date_value = request.form.get("slot_date", "").strip()
+        start_time_value = request.form.get("start_time", "").strip()
+        end_time_value = request.form.get("end_time", "").strip()
+        examiner_id = request.form.get("examiner_id", type=int)
+        capacity = request.form.get("capacity", type=int)
+
+        try:
+            slot_date = datetime.strptime(
+                slot_date_value, "%Y-%m-%d"
+            ).date()
+            start_time = datetime.strptime(
+                start_time_value, "%H:%M"
+            ).time()
+            end_time = datetime.strptime(
+                end_time_value, "%H:%M"
+            ).time()
+        except ValueError:
+            flash("Please enter a valid date and time.")
+            return render_template(
+                "edit_slot.html", slot=slot, examiners=examiners
+            )
+
+        examiner = User.query.filter_by(
+            id=examiner_id,
+            role="Examiner",
+            is_active=True,
+            is_approved=True
+        ).first()
+
+        if not examiner:
+            flash("Please select a valid approved examiner.")
+        elif slot_date < datetime.now().date():
+            flash("Slot date cannot be in the past.")
+        elif capacity is None or capacity <= 0:
+            flash("Capacity must be greater than zero.")
+        elif end_time <= start_time:
+            flash("End time must be later than start time.")
+        else:
+            slot.slot_date = slot_date
+            slot.start_time = start_time
+            slot.end_time = end_time
+            slot.examiner_id = examiner.id
+            slot.capacity = capacity
+
+            from app import db
+            db.session.commit()
+
+            flash("Examination slot updated successfully.")
+            return redirect(url_for("auth.manage_slots"))
+
+    return render_template(
+        "edit_slot.html",
+        slot=slot,
+        examiners=examiners
+    )
+
 
 
 
@@ -1190,6 +1355,170 @@ def toggle_examination_setting(examination_id, setting):
     flash(message)
 
     return redirect(url_for("auth.manage_examinations"))
+
+
+
+
+@auth_bp.route(
+    "/examiner/bookings/<int:booking_id>/evaluate",
+    methods=["GET", "POST"]
+)
+@login_required
+def evaluate_booking(booking_id):
+    from app.models import Booking, BookingRubricScore
+
+    if current_user.role != "Examiner":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    if not current_user.is_approved:
+        flash("Your examiner account is awaiting approval.")
+        return redirect(url_for("auth.examiner_dashboard"))
+
+    booking = Booking.query.join(Booking.slot).filter(
+        Booking.id == booking_id,
+        Booking.slot.has(examiner_id=current_user.id)
+    ).first_or_404()
+
+    if booking.status == "Cancelled":
+        flash("Cancelled bookings cannot be evaluated.")
+        return redirect(
+            url_for(
+                "auth.examiner_slot_bookings",
+                slot_id=booking.slot_id
+            )
+        )
+
+    total_marks = booking.slot.examination.total_marks
+    rubrics = booking.slot.examination.rubrics
+
+    saved_scores = {
+        score.rubric_id: score
+        for score in booking.rubric_scores
+    }
+
+    if request.method == "POST":
+        feedback = request.form.get("feedback", "").strip()
+        rubric_marks = {}
+        rubric_total = 0
+
+        for rubric in rubrics:
+            field_name = f"rubric_{rubric.id}"
+            value = request.form.get(field_name, "").strip()
+
+            try:
+                marks = float(value)
+            except (ValueError, TypeError):
+                flash(
+                    f"Enter valid marks for: {rubric.criterion}."
+                )
+                return render_template(
+                    "evaluate_booking.html",
+                    booking=booking,
+                    total_marks=total_marks,
+                    rubrics=rubrics,
+                    saved_scores=saved_scores
+                )
+
+            if not 0 <= marks <= rubric.maximum_marks:
+                flash(
+                    f"Marks for {rubric.criterion} must be "
+                    f"between 0 and {rubric.maximum_marks}."
+                )
+                return render_template(
+                    "evaluate_booking.html",
+                    booking=booking,
+                    total_marks=total_marks,
+                    rubrics=rubrics,
+                    saved_scores=saved_scores
+                )
+
+            rubric_marks[rubric.id] = marks
+            rubric_total += marks
+
+        if rubric_total > total_marks:
+            flash(
+                f"Total rubric marks cannot exceed {total_marks}."
+            )
+            return render_template(
+                "evaluate_booking.html",
+                booking=booking,
+                total_marks=total_marks,
+                rubrics=rubrics,
+                saved_scores=saved_scores
+            )
+
+        for rubric in rubrics:
+            score = saved_scores.get(rubric.id)
+
+            if score is None:
+                score = BookingRubricScore(
+                    booking_id=booking.id,
+                    rubric_id=rubric.id
+                )
+                db.session.add(score)
+
+            score.marks_awarded = rubric_marks[rubric.id]
+
+        booking.marks_obtained = rubric_total
+        booking.feedback = feedback
+        booking.status = "Completed"
+
+        db.session.commit()
+
+        flash("Rubric-based evaluation saved successfully.")
+        return redirect(
+            url_for(
+                "auth.examiner_slot_bookings",
+                slot_id=booking.slot_id
+            )
+        )
+
+    return render_template(
+        "evaluate_booking.html",
+        booking=booking,
+        total_marks=total_marks,
+        rubrics=rubrics,
+        saved_scores=saved_scores
+    )
+
+@auth_bp.route("/examiner/update-profile", methods=["GET", "POST"])
+@login_required
+def update_examiner_profile():
+    from app.models import ExaminerProfile
+
+    if current_user.role != "Examiner":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    if not current_user.is_approved:
+        flash("Your examiner account is awaiting approval.")
+        return redirect(url_for("auth.examiner_dashboard"))
+
+    profile = ExaminerProfile.query.filter_by(
+        user_id=current_user.id
+    ).first()
+
+    if profile is None:
+        profile = ExaminerProfile(user_id=current_user.id)
+        db.session.add(profile)
+        db.session.commit()
+
+    if request.method == "POST":
+        profile.department = request.form.get("department", "").strip()
+        profile.qualification = request.form.get("qualification", "").strip()
+        profile.specialization = request.form.get("specialization", "").strip()
+
+        db.session.commit()
+        flash("Profile updated successfully.")
+        return redirect(url_for("auth.update_examiner_profile"))
+
+    return render_template(
+        "update_examiner_profile.html",
+        profile=profile
+    )
+
+
 
 
 
