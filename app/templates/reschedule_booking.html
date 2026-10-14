@@ -1,0 +1,67 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reschedule Booking</title>
+</head>
+<body>
+    <h1>Examination Management Portal</h1>
+    <h2>Reschedule Booking</h2>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <h3>Current Booking Details</h3>
+
+    <p><strong>Booking ID:</strong> {{ booking.id }}</p>
+    <p><strong>Student:</strong> {{ booking.student.name }}</p>
+    <p><strong>Examination:</strong> {{ booking.slot.examination.title }}</p>
+    <p><strong>Current Date:</strong> {{ booking.slot.slot_date }}</p>
+    <p><strong>Current Start Time:</strong> {{ booking.slot.start_time }}</p>
+    <p><strong>Current End Time:</strong> {{ booking.slot.end_time }}</p>
+
+    <hr>
+
+    <h3>Select a New Slot</h3>
+
+    {% if available_slots %}
+        <form method="POST"
+              action="{{ url_for('auth.reschedule_booking', booking_id=booking.id) }}">
+
+            <label for="slot_id">Available Examination Slot:</label>
+
+            <select id="slot_id" name="slot_id" required>
+                <option value="">Select a new slot</option>
+
+                {% for slot in available_slots %}
+                    {% if slot.id != booking.slot_id %}
+                        <option value="{{ slot.id }}">
+                            {{ slot.slot_date }}
+                            | {{ slot.start_time }} - {{ slot.end_time }}
+                            | Examiner: {{ slot.examiner.name }}
+                            | Capacity: {{ slot.capacity }}
+                        </option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+
+            <br><br>
+
+            <button type="submit">Confirm Rescheduling</button>
+        </form>
+    {% else %}
+        <p>No available slots found for this examination.</p>
+    {% endif %}
+
+    <br>
+
+    <a href="{{ url_for('auth.manage_bookings') }}">
+        Back to Manage Bookings
+    </a>
+</body>
+</html>

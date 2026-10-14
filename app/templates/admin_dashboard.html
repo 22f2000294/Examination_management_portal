@@ -16,19 +16,54 @@
         {% endfor %}
     {% endwith %}
 
-    <p>Welcome, {{ current_user.name }}!</p>
+    <h3>Dashboard Summary</h3>
+
+    <ul>
+        <li>Total Courses: {{ total_courses }}</li>
+        <li>Total Examinations: {{ total_examinations }}</li>
+        <li>Total Examiners: {{ total_examiners }}</li>
+        <li>Total Students: {{ total_students }}</li>
+        <li>Total Examination Slots: {{ total_slots }}</li>
+        <li>Total Bookings: {{ total_bookings }}</li>
+    </ul>
 
     <h3>Admin Menu</h3>
     <ul>
-        <li>Manage Users</li>
+        <li>
+            <a href="{{ url_for('auth.manage_users') }}">
+                Manage Users
+            </a>
+        </li>
         <li>
             <a href="{{ url_for('auth.manage_examiners') }}">
                 Approve Examiners
             </a>
         </li>
-        <li>Manage Courses</li>
-        <li>Manage Examinations</li>
-        <li>View Bookings</li>
+        <li>
+            <a href="{{ url_for('auth.manage_courses') }}">
+                Manage Courses
+            </a>
+        </li>
+        <li>
+            <a href="{{ url_for('auth.manage_examinations') }}">
+                Manage Examinations
+            </a>
+        </li>
+        <li>
+            <a href="{{ url_for('auth.manage_bookings') }}">
+                View Bookings
+            </a>
+        </li>
+        <li>
+            <a href="{{ url_for('auth.manage_slots') }}">
+                Manage Examination Slots
+            </a>
+        </li>
+        <li>
+            <a href="{{ url_for('auth.examination_history') }}">
+                Examination History
+            </a>
+        </li>
     </ul>
 
     <a href="{{ url_for('auth.logout') }}">Logout</a>

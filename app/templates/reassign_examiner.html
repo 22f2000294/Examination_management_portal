@@ -1,0 +1,65 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reassign Examiner</title>
+</head>
+<body>
+    <h1>Examination Management Portal</h1>
+    <h2>Reassign Examiner</h2>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <h3>Current Slot Details</h3>
+
+    <p><strong>Slot ID:</strong> {{ slot.id }}</p>
+    <p><strong>Examination:</strong> {{ slot.examination.title }}</p>
+    <p><strong>Current Examiner:</strong> {{ slot.examiner.name }}</p>
+    <p><strong>Date:</strong> {{ slot.slot_date }}</p>
+    <p><strong>Start Time:</strong> {{ slot.start_time }}</p>
+    <p><strong>End Time:</strong> {{ slot.end_time }}</p>
+    <p><strong>Capacity:</strong> {{ slot.capacity }}</p>
+
+    <hr>
+
+    <h3>Select a New Examiner</h3>
+
+    {% if examiners %}
+        <form method="POST"
+              action="{{ url_for('auth.reassign_examiner', slot_id=slot.id) }}">
+
+            <label for="examiner_id">Examiner:</label>
+
+            <select id="examiner_id" name="examiner_id" required>
+                <option value="">Select Examiner</option>
+
+                {% for examiner in examiners %}
+                    {% if examiner.id != slot.examiner_id %}
+                        <option value="{{ examiner.id }}">
+                            {{ examiner.name }} ({{ examiner.email }})
+                        </option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+
+            <br><br>
+
+            <button type="submit">Reassign Examiner</button>
+        </form>
+    {% else %}
+        <p>No approved, active examiners are available.</p>
+    {% endif %}
+
+    <br>
+
+    <a href="{{ url_for('auth.manage_slots') }}">
+        Back to Manage Examination Slots
+    </a>
+</body>
+</html>

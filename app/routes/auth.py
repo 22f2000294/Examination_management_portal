@@ -75,6 +75,9 @@ def login():
         password = request.form.get("password", "")
 
         user = User.query.filter_by(email=email).first()
+        if user and not user.is_active:
+            flash("Your account has been deactivated. Please contact the Admin.")
+            return redirect(url_for("auth.login"))
 
         if user and check_password_hash(user.password_hash, password):
 
@@ -113,7 +116,29 @@ def admin_dashboard():
         flash("You are not authorized to access this page.")
         return redirect(url_for("home"))
 
-    return render_template("admin_dashboard.html")
+    from app.models import (
+        Course,
+        Examination,
+        ExaminationSlot,
+        Booking
+    )
+
+    total_courses = Course.query.count()
+    total_examinations = Examination.query.count()
+    total_examiners = User.query.filter_by(role="Examiner").count()
+    total_students = User.query.filter_by(role="Student").count()
+    total_slots = ExaminationSlot.query.count()
+    total_bookings = Booking.query.count()
+
+    return render_template(
+        "admin_dashboard.html",
+        total_courses=total_courses,
+        total_examinations=total_examinations,
+        total_examiners=total_examiners,
+        total_students=total_students,
+        total_slots=total_slots,
+        total_bookings=total_bookings
+    )
 
 
 
@@ -187,8 +212,985 @@ def manage_users():
         flash("You are not authorized to access this page.")
         return redirect(url_for("home"))
 
-    users = User.query.order_by(User.id.asc()).all()
+    search_query = request.args.get("search", "").strip()
 
-    return render_template("manage_users.html", users=users)
+    users_query = User.query
+
+    if search_query:
+        users_query = users_query.filter(
+            db.or_(
+                User.name.ilike(f"%{search_query}%"),
+                User.email.ilike(f"%{search_query}%"),
+                User.role.ilike(f"%{search_query}%"),
+                User.id == int(search_query)
+                if search_query.isdigit()
+                else db.false()
+            )
+        )
+
+    users = users_query.order_by(User.id.asc()).all()
+
+    return render_template(
+        "manage_users.html",
+        users=users,
+        search_query=search_query
+    )
+
+
+
+@auth_bp.route("/admin/users/<int:user_id>/deactivate", methods=["POST"])
+@login_required
+def deactivate_user(user_id):
+    if current_user.role != "Admin":
+        flash("You are not authorized to perform this action.")
+        return redirect(url_for("home"))
+
+    user = User.query.get_or_404(user_id)
+
+    if user.role == "Admin":
+        flash("Admin accounts cannot be deactivated here.")
+    elif user.id == current_user.id:
+        flash("You cannot deactivate your own account.")
+    else:
+        user.is_active = False
+        db.session.commit()
+        flash("User deactivated successfully.")
+
+    return redirect(url_for("auth.manage_users"))
+
+
+@auth_bp.route("/admin/users/<int:user_id>/reactivate", methods=["POST"])
+@login_required
+def reactivate_user(user_id):
+    if current_user.role != "Admin":
+        flash("You are not authorized to perform this action.")
+        return redirect(url_for("home"))
+
+    user = User.query.get_or_404(user_id)
+
+    if user.role == "Admin":
+        flash("Admin accounts cannot be changed here.")
+    else:
+        user.is_active = True
+        db.session.commit()
+        flash("User reactivated successfully.")
+
+    return redirect(url_for("auth.manage_users"))
+
+
+
+
+@auth_bp.route("/admin/courses", methods=["GET", "POST"])
+@login_required
+def manage_courses():
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from app.models import Course
+
+    if request.method == "POST":
+        course_name = request.form.get("course_name", "").strip()
+        course_code = request.form.get("course_code", "").strip().upper()
+        description = request.form.get("description", "").strip()
+
+        if not course_name or not course_code:
+            flash("Course name and code are required.")
+        elif Course.query.filter_by(course_code=course_code).first():
+            flash("This course code already exists.")
+        else:
+            course = Course(
+                course_name=course_name,
+                course_code=course_code,
+                description=description
+            )
+            db.session.add(course)
+            db.session.commit()
+            flash("Course created successfully!")
+
+        return redirect(url_for("auth.manage_courses"))
+
+    courses = Course.query.order_by(Course.id.asc()).all()
+    return render_template("manage_courses.html", courses=courses)
+
+
+@auth_bp.route("/admin/courses/edit/<int:course_id>", methods=["GET", "POST"])
+@login_required
+def edit_course(course_id):
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from app.models import Course
+
+    course = Course.query.get_or_404(course_id)
+
+    if request.method == "POST":
+        course_name = request.form.get("course_name", "").strip()
+        course_code = request.form.get("course_code", "").strip().upper()
+        description = request.form.get("description", "").strip()
+
+        existing_course = Course.query.filter(
+            Course.course_code == course_code,
+            Course.id != course.id
+        ).first()
+
+        if not course_name or not course_code:
+            flash("Course name and code are required.")
+        elif existing_course:
+            flash("This course code already exists.")
+        else:
+            course.course_name = course_name
+            course.course_code = course_code
+            course.description = description
+
+            db.session.commit()
+            flash("Course updated successfully!")
+            return redirect(url_for("auth.manage_courses"))
+
+    return render_template("edit_course.html", course=course)
+
+
+@auth_bp.route("/admin/courses/deactivate/<int:course_id>", methods=["POST"])
+@login_required
+def deactivate_course(course_id):
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from app.models import Course
+
+    course = Course.query.get_or_404(course_id)
+    course.is_active = False
+
+    db.session.commit()
+    flash("Course deactivated successfully!")
+
+    return redirect(url_for("auth.manage_courses"))
+
+
+@auth_bp.route("/admin/courses/reactivate/<int:course_id>", methods=["POST"])
+@login_required
+def reactivate_course(course_id):
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from app.models import Course
+
+    course = Course.query.get_or_404(course_id)
+    course.is_active = True
+
+    db.session.commit()
+    flash("Course reactivated successfully!")
+
+    return redirect(url_for("auth.manage_courses"))
+
+
+
+
+
+@auth_bp.route("/admin/examinations", methods=["GET", "POST"])
+@login_required
+def manage_examinations():
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from datetime import datetime
+    from app.models import Course, Examination
+
+    if request.method == "POST":
+        title = request.form.get("title", "").strip()
+        description = request.form.get("description", "").strip()
+        course_id = request.form.get("course_id", type=int)
+        duration = request.form.get("duration_minutes", type=int)
+        total_marks = request.form.get("total_marks", type=int)
+
+        start_value = request.form.get("start_datetime", "").strip()
+        end_value = request.form.get("end_datetime", "").strip()
+
+        start_datetime = None
+        end_datetime = None
+        timeline_error = False
+
+        if start_value:
+            try:
+                start_datetime = datetime.strptime(
+                    start_value, "%Y-%m-%dT%H:%M"
+                )
+            except ValueError:
+                flash("Please enter a valid start date and time.")
+                timeline_error = True
+
+        if end_value:
+            try:
+                end_datetime = datetime.strptime(
+                    end_value, "%Y-%m-%dT%H:%M"
+                )
+            except ValueError:
+                flash("Please enter a valid end date and time.")
+                timeline_error = True
+
+        if not title or not course_id or not duration or not total_marks:
+            flash("Please complete all required fields.")
+
+        elif duration <= 0 or total_marks <= 0:
+            flash("Duration and total marks must be positive.")
+
+        elif not Course.query.filter_by(
+            id=course_id, is_active=True
+        ).first():
+            flash("Please select an active course.")
+
+        elif timeline_error:
+            pass
+
+        elif (
+            start_datetime
+            and end_datetime
+            and end_datetime <= start_datetime
+        ):
+            flash("End date and time must be after the start date and time.")
+
+        elif bool(start_datetime) != bool(end_datetime):
+            flash("Please provide both start and end date/time.")
+
+        else:
+            examination = Examination(
+                title=title,
+                description=description,
+                course_id=course_id,
+                duration_minutes=duration,
+                total_marks=total_marks,
+                start_datetime=start_datetime,
+                end_datetime=end_datetime
+            )
+
+            db.session.add(examination)
+            db.session.commit()
+
+            flash("Examination created successfully!")
+            return redirect(url_for("auth.manage_examinations"))
+
+    # Search examinations by title.
+    search_query = request.args.get("search", "").strip()
+
+    examinations_query = Examination.query
+
+    if search_query:
+        search_filters = [
+            Examination.title.ilike(f"%{search_query}%")
+        ]
+
+        if search_query.isdigit():
+            search_filters.append(
+                Examination.id == int(search_query)
+            )
+
+        examinations_query = examinations_query.filter(
+            db.or_(*search_filters)
+        )
+
+
+    examinations = examinations_query.order_by(
+        Examination.id.asc()
+    ).all()
+
+    courses = Course.query.filter_by(is_active=True).all()
+
+    return render_template(
+        "manage_examinations.html",
+        examinations=examinations,
+        courses=courses,
+        search_query=search_query
+    )
+
+
+
+
+@auth_bp.route(
+    "/admin/examinations/edit/<int:examination_id>",
+    methods=["GET", "POST"]
+)
+@login_required
+def edit_examination(examination_id):
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from datetime import datetime
+    from app.models import Course, Examination
+
+    examination = Examination.query.get_or_404(examination_id)
+
+    if request.method == "POST":
+        title = request.form.get("title", "").strip()
+        description = request.form.get("description", "").strip()
+        course_id = request.form.get("course_id", type=int)
+        duration = request.form.get("duration_minutes", type=int)
+        total_marks = request.form.get("total_marks", type=int)
+
+        start_value = request.form.get("start_datetime", "").strip()
+        end_value = request.form.get("end_datetime", "").strip()
+
+        start_datetime = None
+        end_datetime = None
+        timeline_error = False
+
+        if start_value:
+            try:
+                start_datetime = datetime.strptime(
+                    start_value, "%Y-%m-%dT%H:%M"
+                )
+            except ValueError:
+                flash("Please enter a valid start date and time.")
+                timeline_error = True
+
+        if end_value:
+            try:
+                end_datetime = datetime.strptime(
+                    end_value, "%Y-%m-%dT%H:%M"
+                )
+            except ValueError:
+                flash("Please enter a valid end date and time.")
+                timeline_error = True
+
+        course = Course.query.filter_by(
+            id=course_id, is_active=True
+        ).first() if course_id else None
+
+        if not title or not course or not duration or not total_marks:
+            flash("Please complete all required fields.")
+
+        elif duration <= 0 or total_marks <= 0:
+            flash("Duration and total marks must be positive.")
+
+        elif timeline_error:
+            pass
+
+        elif bool(start_datetime) != bool(end_datetime):
+            flash("Please provide both start and end date/time.")
+
+        elif (
+            start_datetime
+            and end_datetime
+            and end_datetime <= start_datetime
+        ):
+            flash("End date and time must be after the start date and time.")
+
+        else:
+            examination.title = title
+            examination.description = description
+            examination.course_id = course.id
+            examination.duration_minutes = duration
+            examination.total_marks = total_marks
+            examination.start_datetime = start_datetime
+            examination.end_datetime = end_datetime
+
+            db.session.commit()
+            flash("Examination updated successfully!")
+            return redirect(url_for("auth.manage_examinations"))
+
+    courses = Course.query.filter_by(is_active=True).all()
+
+    return render_template(
+        "edit_examination.html",
+        examination=examination,
+        courses=courses
+    )
+
+
+
+@auth_bp.route(
+    "/admin/examinations/deactivate/<int:examination_id>",
+    methods=["POST"]
+)
+@login_required
+def deactivate_examination(examination_id):
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from app.models import Examination
+
+    examination = Examination.query.get_or_404(examination_id)
+    examination.is_active = False
+
+    db.session.commit()
+
+    flash("Examination deactivated successfully!")
+    return redirect(url_for("auth.manage_examinations"))
+
+
+
+@auth_bp.route(
+    "/admin/examinations/reactivate/<int:examination_id>",
+    methods=["POST"]
+)
+@login_required
+def reactivate_examination(examination_id):
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from app.models import Examination
+
+    examination = Examination.query.get_or_404(examination_id)
+    examination.is_active = True
+
+    db.session.commit()
+
+    flash("Examination reactivated successfully!")
+    return redirect(url_for("auth.manage_examinations"))
+
+
+
+
+
+@auth_bp.route(
+    "/admin/examinations/<int:examination_id>/rubrics",
+    methods=["GET", "POST"]
+)
+@login_required
+def manage_rubrics(examination_id):
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from app.models import Examination, ExaminationRubric
+
+    examination = Examination.query.get_or_404(examination_id)
+
+    if request.method == "POST":
+        criterion = request.form.get("criterion", "").strip()
+        description = request.form.get("description", "").strip()
+        maximum_marks = request.form.get("maximum_marks", type=int)
+
+        if not criterion or maximum_marks is None:
+            flash("Please complete all required fields.")
+
+        elif maximum_marks <= 0:
+            flash("Maximum marks must be positive.")
+
+        else:
+            print("RUBRIC VALIDATION ROUTE IS RUNNING")
+            current_total = db.session.query(
+                db.func.coalesce(
+                    db.func.sum(ExaminationRubric.maximum_marks), 0
+                )
+            ).filter_by(examination_id=examination.id).scalar()
+            print("CURRENT RUBRIC TOTAL:", current_total)
+            print("EXAMINATION TOTAL:", examination.total_marks)
+            print("NEW RUBRIC MARKS:", maximum_marks)
+
+            if current_total + maximum_marks > examination.total_marks:
+                flash(
+                    f"Cannot add rubric. The examination allows "
+                    f"{examination.total_marks} marks, but "
+                    f"{current_total} marks are already assigned."
+                )
+            else:
+                rubric = ExaminationRubric(
+                    examination_id=examination.id,
+                    criterion=criterion,
+                    description=description,
+                    maximum_marks=maximum_marks
+                )
+
+                db.session.add(rubric)
+                db.session.commit()
+
+                flash("Rubric added successfully!")
+                return redirect(
+                    url_for(
+                        "auth.manage_rubrics",
+                        examination_id=examination.id
+                    )
+                )
+
+    rubrics = ExaminationRubric.query.filter_by(
+        examination_id=examination.id
+    ).all()
+
+    return render_template(
+        "manage_rubrics.html",
+        examination=examination,
+        rubrics=rubrics
+    )
+
+
+
+@auth_bp.route(
+    "/admin/rubrics/delete/<int:rubric_id>",
+    methods=["POST"]
+)
+@login_required
+def delete_rubric(rubric_id):
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from app.models import ExaminationRubric
+
+    rubric = ExaminationRubric.query.get_or_404(rubric_id)
+    examination_id = rubric.examination_id
+
+    db.session.delete(rubric)
+    db.session.commit()
+
+    flash("Rubric deleted successfully!")
+
+    return redirect(
+        url_for(
+            "auth.manage_rubrics",
+            examination_id=examination_id
+        )
+    )
+
+
+
+@auth_bp.route("/admin/bookings")
+@login_required
+def manage_bookings():
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from app.models import Booking
+
+    search_query = request.args.get("search", "").strip()
+
+    bookings_query = Booking.query.join(
+        Booking.student
+    ).join(
+        Booking.slot
+    ).join(
+        Booking.slot.property.mapper.class_.examination
+    )
+
+    if search_query:
+        search_filters = [
+            User.name.ilike(f"%{search_query}%"),
+            User.email.ilike(f"%{search_query}%")
+        ]
+
+        if search_query.isdigit():
+            search_filters.append(
+                Booking.id == int(search_query)
+            )
+
+        bookings_query = bookings_query.filter(
+            db.or_(*search_filters)
+        )
+
+
+    bookings = bookings_query.order_by(
+        Booking.id.asc()
+    ).all()
+
+    return render_template(
+        "manage_bookings.html",
+        bookings=bookings,
+        search_query=search_query
+    )
+
+
+
+@auth_bp.route("/admin/slots", methods=["GET", "POST"])
+@login_required
+def manage_slots():
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from datetime import datetime
+    from app.models import Examination, ExaminationSlot
+
+    if request.method == "POST":
+        examination_id = request.form.get("examination_id", type=int)
+        examiner_id = request.form.get("examiner_id", type=int)
+        slot_date_value = request.form.get("slot_date", "").strip()
+        start_time_value = request.form.get("start_time", "").strip()
+        end_time_value = request.form.get("end_time", "").strip()
+        capacity = request.form.get("capacity", type=int)
+
+        examination = Examination.query.filter_by(
+            id=examination_id, is_active=True
+        ).first()
+
+        if examination and not examination.slot_creation_open:
+            flash("Slot creation is currently closed for this examination.")
+            return redirect(url_for("auth.manage_slots"))
+
+
+        examiner = User.query.filter_by(
+            id=examiner_id,
+            role="Examiner",
+            is_active=True,
+            is_approved=True
+        ).first()
+
+        try:
+            slot_date = datetime.strptime(
+                slot_date_value, "%Y-%m-%d"
+            ).date()
+            start_time = datetime.strptime(
+                start_time_value, "%H:%M"
+            ).time()
+            end_time = datetime.strptime(
+                end_time_value, "%H:%M"
+            ).time()
+        except ValueError:
+            flash("Please enter a valid date and time.")
+            return redirect(url_for("auth.manage_slots"))
+
+        if not examination or not examiner:
+            flash("Select a valid examination and approved examiner.")
+        elif capacity is None or capacity <= 0:
+            flash("Capacity must be greater than zero.")
+        elif end_time <= start_time:
+            flash("End time must be later than start time.")
+        else:
+            slot = ExaminationSlot(
+                examination_id=examination.id,
+                examiner_id=examiner.id,
+                slot_date=slot_date,
+                start_time=start_time,
+                end_time=end_time,
+                capacity=capacity
+            )
+
+            db.session.add(slot)
+            db.session.commit()
+
+            flash("Examination slot created successfully.")
+            return redirect(url_for("auth.manage_slots"))
+
+    examinations = Examination.query.filter_by(
+        is_active=True
+    ).all()
+
+    examiners = User.query.filter_by(
+        role="Examiner",
+        is_active=True,
+        is_approved=True
+    ).all()
+
+    slots = ExaminationSlot.query.order_by(
+        ExaminationSlot.slot_date.asc(),
+        ExaminationSlot.start_time.asc()
+    ).all()
+
+    return render_template(
+        "manage_slots.html",
+        examinations=examinations,
+        examiners=examiners,
+        slots=slots
+    )
+
+
+
+@auth_bp.route("/admin/slots/<int:slot_id>/toggle", methods=["POST"])
+@login_required
+def toggle_slot(slot_id):
+    if current_user.role != "Admin":
+        flash("You are not authorized to perform this action.")
+        return redirect(url_for("home"))
+
+    from app.models import ExaminationSlot
+
+    slot = ExaminationSlot.query.get_or_404(slot_id)
+    slot.is_active = not slot.is_active
+
+    db.session.commit()
+
+    if slot.is_active:
+        flash("Examination slot activated successfully.")
+    else:
+        flash("Examination slot deactivated successfully.")
+
+    return redirect(url_for("auth.manage_slots"))
+
+
+
+@auth_bp.route(
+    "/admin/bookings/<int:booking_id>/reschedule",
+    methods=["GET", "POST"]
+)
+@login_required
+def reschedule_booking(booking_id):
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from app.models import Booking, ExaminationSlot
+
+    booking = Booking.query.get_or_404(booking_id)
+
+    if booking.status != "Booked":
+        flash("Only booked examinations can be rescheduled.")
+        return redirect(url_for("auth.manage_bookings"))
+
+    if request.method == "POST":
+        slot_id = request.form.get("slot_id", type=int)
+
+        new_slot = ExaminationSlot.query.filter_by(
+            id=slot_id,
+            is_active=True
+        ).first()
+
+        if not new_slot:
+            flash("Please select a valid active slot.")
+        elif new_slot.examination_id != booking.slot.examination_id:
+            flash("You can only reschedule to a slot for the same examination.")
+        elif new_slot.id == booking.slot_id:
+            flash("Please select a different slot.")
+        else:
+            existing_booking = Booking.query.filter_by(
+                student_id=booking.student_id,
+                slot_id=new_slot.id
+            ).first()
+
+            booked_count = Booking.query.filter_by(
+                slot_id=new_slot.id,
+                status="Booked"
+            ).count()
+
+            if existing_booking:
+                flash("This student already has a booking for that slot.")
+            elif booked_count >= new_slot.capacity:
+                flash("The selected slot has no available capacity.")
+            else:
+                booking.slot_id = new_slot.id
+                db.session.commit()
+
+                flash("Booking rescheduled successfully.")
+                return redirect(url_for("auth.manage_bookings"))
+
+    available_slots = ExaminationSlot.query.filter_by(
+        examination_id=booking.slot.examination_id,
+        is_active=True
+    ).order_by(
+        ExaminationSlot.slot_date.asc(),
+        ExaminationSlot.start_time.asc()
+    ).all()
+
+    available_slots = [
+        slot for slot in available_slots
+        if slot.id == booking.slot_id
+        or Booking.query.filter_by(
+            slot_id=slot.id,
+            status="Booked"
+        ).count() < slot.capacity
+    ]
+
+    return render_template(
+        "reschedule_booking.html",
+        booking=booking,
+        available_slots=available_slots
+    )
+
+
+
+@auth_bp.route("/student/bookings", methods=["GET", "POST"])
+@login_required
+def student_bookings():
+    if current_user.role != "Student":
+        flash("Only students can book examination slots.")
+        return redirect(url_for("home"))
+
+    from app.models import Booking, ExaminationSlot
+
+    if request.method == "POST":
+        slot_id = request.form.get("slot_id", type=int)
+
+        slot = ExaminationSlot.query.filter_by(
+            id=slot_id,
+            is_active=True
+        ).first()
+
+        
+        if slot and not slot.examination.booking_open:
+            flash("Student booking is currently closed for this examination.")
+            return redirect(url_for("auth.student_bookings"))
+
+
+        if not slot:
+            flash("Please select a valid active slot.")
+        elif not slot.examination.is_active:
+            flash("This examination is not available.")
+        else:
+            existing_booking = Booking.query.filter_by(
+                student_id=current_user.id,
+                slot_id=slot.id
+            ).first()
+
+            booked_count = Booking.query.filter_by(
+                slot_id=slot.id,
+                status="Booked"
+            ).count()
+
+            if existing_booking:
+                flash("You have already booked this slot.")
+            elif booked_count >= slot.capacity:
+                flash("This slot is fully booked.")
+            else:
+                booking = Booking(
+                    student_id=current_user.id,
+                    slot_id=slot.id,
+                    status="Booked"
+                )
+
+                db.session.add(booking)
+                db.session.commit()
+
+                flash("Examination slot booked successfully.")
+                return redirect(url_for("auth.student_bookings"))
+
+    slots = ExaminationSlot.query.filter_by(
+        is_active=True
+    ).order_by(
+        ExaminationSlot.slot_date.asc(),
+        ExaminationSlot.start_time.asc()
+    ).all()
+
+    available_slots = []
+
+    for slot in slots:
+        if not slot.examination.is_active or not slot.examination.booking_open:
+            continue
+
+        booked_count = Booking.query.filter_by(
+            slot_id=slot.id,
+            status="Booked"
+        ).count()
+
+        if booked_count < slot.capacity:
+            available_slots.append(slot)
+
+    my_bookings = Booking.query.filter_by(
+        student_id=current_user.id
+    ).order_by(Booking.id.desc()).all()
+
+    return render_template(
+        "student_bookings.html",
+        slots=available_slots,
+        my_bookings=my_bookings
+    )
+
+
+
+@auth_bp.route(
+    "/admin/slots/<int:slot_id>/reassign-examiner",
+    methods=["GET", "POST"]
+)
+@login_required
+def reassign_examiner(slot_id):
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from app.models import ExaminationSlot
+
+    slot = ExaminationSlot.query.get_or_404(slot_id)
+
+    if request.method == "POST":
+        examiner_id = request.form.get("examiner_id", type=int)
+
+        examiner = User.query.filter_by(
+            id=examiner_id,
+            role="Examiner",
+            is_active=True,
+            is_approved=True
+        ).first()
+
+        if not examiner:
+            flash("Please select a valid, approved examiner.")
+        elif examiner.id == slot.examiner_id:
+            flash("This examiner is already assigned to the slot.")
+        else:
+            slot.examiner_id = examiner.id
+            db.session.commit()
+
+            flash("Examiner reassigned successfully.")
+            return redirect(url_for("auth.manage_slots"))
+
+    examiners = User.query.filter_by(
+        role="Examiner",
+        is_active=True,
+        is_approved=True
+    ).order_by(User.name.asc()).all()
+
+    return render_template(
+        "reassign_examiner.html",
+        slot=slot,
+        examiners=examiners
+    )
+
+
+
+@auth_bp.route("/admin/history")
+@login_required
+def examination_history():
+    if current_user.role != "Admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    from app.models import Booking, Examination
+
+    examinations = Examination.query.order_by(
+        Examination.id.asc()
+    ).all()
+
+    bookings = Booking.query.order_by(
+        Booking.booking_date.desc()
+    ).all()
+
+    return render_template(
+        "examination_history.html",
+        examinations=examinations,
+        bookings=bookings
+    )
+
+
+@auth_bp.route(
+    "/admin/examinations/<int:examination_id>/toggle-setting/<string:setting>",
+    methods=["POST"]
+)
+@login_required
+def toggle_examination_setting(examination_id, setting):
+    if current_user.role != "Admin":
+        flash("You are not authorized to perform this action.")
+        return redirect(url_for("home"))
+
+    from app.models import Examination
+
+    examination = Examination.query.get_or_404(examination_id)
+
+    if setting == "slot_creation":
+        examination.slot_creation_open = not examination.slot_creation_open
+        message = (
+            "Slot creation opened."
+            if examination.slot_creation_open
+            else "Slot creation closed."
+        )
+    elif setting == "booking":
+        examination.booking_open = not examination.booking_open
+        message = (
+            "Student booking opened."
+            if examination.booking_open
+            else "Student booking closed."
+        )
+    else:
+        flash("Invalid setting.")
+        return redirect(url_for("auth.manage_examinations"))
+
+    db.session.commit()
+    flash(message)
+
+    return redirect(url_for("auth.manage_examinations"))
+
+
 
 

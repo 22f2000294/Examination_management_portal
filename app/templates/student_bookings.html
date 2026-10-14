@@ -1,0 +1,108 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Examination Bookings</title>
+</head>
+<body>
+    <h1>Examination Management Portal</h1>
+    <h2>Book Examination Slots</h2>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <h3>Available Examination Slots</h3>
+
+    {% if slots %}
+        <table border="1" cellpadding="8">
+            <thead>
+                <tr>
+                    <th>Examination</th>
+                    <th>Course</th>
+                    <th>Examiner</th>
+                    <th>Date</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Available Seats</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for slot in slots %}
+                    <tr>
+                        <td>{{ slot.examination.title }}</td>
+                        <td>{{ slot.examination.course.course_name }}</td>
+                        <td>{{ slot.examiner.name }}</td>
+                        <td>{{ slot.slot_date }}</td>
+                        <td>{{ slot.start_time }}</td>
+                        <td>{{ slot.end_time }}</td>
+                        <td>
+                            {{ slot.capacity -
+                               (slot.bookings
+                               | selectattr('status', 'equalto', 'Booked')
+                               | list
+                               | length) }}
+                        </td>
+                        <td>
+                            <form method="POST"
+                                  action="{{ url_for('auth.student_bookings') }}">
+                                <input type="hidden"
+                                       name="slot_id"
+                                       value="{{ slot.id }}">
+                                <button type="submit">Book Slot</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No available examination slots found.</p>
+    {% endif %}
+
+    <hr>
+
+    <h3>My Bookings</h3>
+
+    {% if my_bookings %}
+        <table border="1" cellpadding="8">
+            <thead>
+                <tr>
+                    <th>Booking ID</th>
+                    <th>Examination</th>
+                    <th>Date</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Examiner</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for booking in my_bookings %}
+                    <tr>
+                        <td>{{ booking.id }}</td>
+                        <td>{{ booking.slot.examination.title }}</td>
+                        <td>{{ booking.slot.slot_date }}</td>
+                        <td>{{ booking.slot.start_time }}</td>
+                        <td>{{ booking.slot.end_time }}</td>
+                        <td>{{ booking.slot.examiner.name }}</td>
+                        <td>{{ booking.status }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>You have not booked any examination slots.</p>
+    {% endif %}
+
+    <br>
+    <a href="{{ url_for('auth.student_dashboard') }}">
+        Back to Student Dashboard
+    </a>
+</body>
+</html>

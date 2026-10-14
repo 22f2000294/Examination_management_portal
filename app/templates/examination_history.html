@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examination History</title>
+</head>
+<body>
+    <h1>Examination Management Portal</h1>
+    <h2>Historical Examination Records</h2>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <h3>All Examinations</h3>
+
+    {% if examinations %}
+        <table border="1" cellpadding="8">
+            <thead>
+                <tr>
+                    <th>Examination ID</th>
+                    <th>Title</th>
+                    <th>Course</th>
+                    <th>Start Date and Time</th>
+                    <th>End Date and Time</th>
+                    <th>Total Marks</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for examination in examinations %}
+                    <tr>
+                        <td>{{ examination.id }}</td>
+                        <td>{{ examination.title }}</td>
+                        <td>{{ examination.course.course_name }}</td>
+                        <td>{{ examination.start_datetime or "Not set" }}</td>
+                        <td>{{ examination.end_datetime or "Not set" }}</td>
+                        <td>{{ examination.total_marks }}</td>
+                        <td>
+                            {% if examination.is_active %}
+                                Active
+                            {% else %}
+                                Inactive
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No examination records found.</p>
+    {% endif %}
+
+    <hr>
+
+    <h3>All Booking Records</h3>
+
+    {% if bookings %}
+        <table border="1" cellpadding="8">
+            <thead>
+                <tr>
+                    <th>Booking ID</th>
+                    <th>Student</th>
+                    <th>Examination</th>
+                    <th>Examiner</th>
+                    <th>Slot Date</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Booking Date</th>
+                    <th>Status</th>
+                    <th>Marks Obtained</th>
+                    <th>Feedback</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for booking in bookings %}
+                    <tr>
+                        <td>{{ booking.id }}</td>
+                        <td>{{ booking.student.name }}</td>
+                        <td>{{ booking.slot.examination.title }}</td>
+                        <td>{{ booking.slot.examiner.name }}</td>
+                        <td>{{ booking.slot.slot_date }}</td>
+                        <td>{{ booking.slot.start_time }}</td>
+                        <td>{{ booking.slot.end_time }}</td>
+                        <td>{{ booking.booking_date }}</td>
+                        <td>{{ booking.status }}</td>
+                        <td>{{ booking.marks_obtained if booking.marks_obtained is not none else "Not entered" }}</td>
+                        <td>{{ booking.feedback or "No feedback" }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No booking records found.</p>
+    {% endif %}
+
+    <br>
+
+    <a href="{{ url_for('auth.admin_dashboard') }}">
+        Back to Admin Dashboard
+    </a>
+</body>
+</html>

@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Examination Slots</title>
+</head>
+<body>
+    <h1>Examination Management Portal</h1>
+    <h2>Manage Examination Slots</h2>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <h3>Create Examination Slot</h3>
+
+    <form method="POST" action="{{ url_for('auth.manage_slots') }}">
+
+        <label for="examination_id">Examination:</label>
+        <select id="examination_id" name="examination_id" required>
+            <option value="">Select Examination</option>
+            {% for examination in examinations %}
+                <option value="{{ examination.id }}">
+                    {{ examination.title }}
+                </option>
+            {% endfor %}
+        </select>
+        <br><br>
+
+        <label for="examiner_id">Examiner:</label>
+        <select id="examiner_id" name="examiner_id" required>
+            <option value="">Select Examiner</option>
+            {% for examiner in examiners %}
+                <option value="{{ examiner.id }}">
+                    {{ examiner.name }} ({{ examiner.email }})
+                </option>
+            {% endfor %}
+        </select>
+        <br><br>
+
+        <label for="slot_date">Slot Date:</label>
+        <input type="date" id="slot_date" name="slot_date" required>
+        <br><br>
+
+        <label for="start_time">Start Time:</label>
+        <input type="time" id="start_time" name="start_time" required>
+        <br><br>
+
+        <label for="end_time">End Time:</label>
+        <input type="time" id="end_time" name="end_time" required>
+        <br><br>
+
+        <label for="capacity">Capacity:</label>
+        <input
+            type="number"
+            id="capacity"
+            name="capacity"
+            min="1"
+            value="1"
+            required
+        >
+        <br><br>
+
+        <button type="submit">Create Slot</button>
+    </form>
+
+    <hr>
+
+    <h3>Existing Examination Slots</h3>
+
+    {% if slots %}
+        <table border="1" cellpadding="8">
+            <thead>
+                <tr>
+                    <th>Slot ID</th>
+                    <th>Examination</th>
+                    <th>Examiner</th>
+                    <th>Date</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Capacity</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                    <th>Reassign Examiner</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for slot in slots %}
+                    <tr>
+                        <td>{{ slot.id }}</td>
+                        <td>{{ slot.examination.title }}</td>
+                        <td>{{ slot.examiner.name }}</td>
+                        <td>{{ slot.slot_date }}</td>
+                        <td>{{ slot.start_time }}</td>
+                        <td>{{ slot.end_time }}</td>
+                        <td>{{ slot.capacity }}</td>
+                        
+                        <td>
+                            {% if slot.is_active %}
+                                Active
+                            {% else %}
+                                Inactive
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form
+                                method="POST"
+                                action="{{ url_for('auth.toggle_slot', slot_id=slot.id) }}"
+                                onsubmit="return confirm('Are you sure you want to change this slot status?');"
+                            >
+                                {% if slot.is_active %}
+                                    <button type="submit">Deactivate</button>
+                                {% else %}
+                                    <button type="submit">Reactivate</button>
+                                {% endif %}
+                            </form>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('auth.reassign_examiner', slot_id=slot.id) }}">
+                                Reassign
+                            </a>
+                        </td>
+
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No examination slots found.</p>
+    {% endif %}
+
+    <br>
+    <a href="{{ url_for('auth.admin_dashboard') }}">
+        Back to Admin Dashboard
+    </a>
+</body>
+</html>

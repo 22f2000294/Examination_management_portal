@@ -14,6 +14,10 @@ html
 
     <p>You are logged in as a Student.</p>
 
+    <a href="{{ url_for('auth.student_bookings') }}">
+        Book Examination Slots
+    </a>
+
     <a href="{{ url_for('auth.logout') }}">Logout</a>
 </body>
 </html>

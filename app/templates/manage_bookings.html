@@ -1,0 +1,86 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Bookings</title>
+</head>
+<body>
+    <h1>Manage Bookings</h1>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="GET" action="{{ url_for('auth.manage_bookings') }}">
+        <label for="search">Search by booking ID, student name, or email:</label>
+        <input
+            type="text"
+            id="search"
+            name="search"
+            value="{{ search_query }}"
+            placeholder="Enter student name or email"
+        >
+        <button type="submit">Search</button>
+        <a href="{{ url_for('auth.manage_bookings') }}">Clear Search</a>
+    </form>
+
+    <br>
+
+    {% if bookings %}
+        <table border="1" cellpadding="8">
+            <thead>
+                <tr>
+                    <th>Booking ID</th>
+                    <th>Student</th>
+                    <th>Examination</th>
+                    <th>Examiner</th>
+                    <th>Slot Date</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Booking Date</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for booking in bookings %}
+                    <tr>
+                        <td>{{ booking.id }}</td>
+                        <td>{{ booking.student.name }}</td>
+                        <td>{{ booking.slot.examination.title }}</td>
+                        <td>{{ booking.slot.examiner.name }}</td>
+                        <td>{{ booking.slot.slot_date }}</td>
+                        <td>{{ booking.slot.start_time }}</td>
+                        <td>{{ booking.slot.end_time }}</td>
+                        <td>{{ booking.booking_date }}</td>
+
+                        <td>{{ booking.status }}</td>
+                        <td>
+                            {% if booking.status == "Booked" %}
+                                <a href="{{ url_for('auth.reschedule_booking', booking_id=booking.id) }}">
+                                    Reschedule
+                                </a>
+                            {% else %}
+                                Not Available
+                            {% endif %}
+                        </td>
+
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No bookings found.</p>
+    {% endif %}
+
+    <p>
+        <a href="{{ url_for('auth.admin_dashboard') }}">
+            Back to Admin Dashboard
+        </a>
+    </p>
+</body>
+</html>

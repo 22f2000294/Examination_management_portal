@@ -9,6 +9,29 @@
 <body>
     <h1>Manage Users</h1>
 
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="GET" action="{{ url_for('auth.manage_users') }}">
+        <label for="search">Search by user ID, name, email, or role:</label>
+
+        <input
+            type="text"
+            id="search"
+            name="search"
+            value="{{ search_query }}"
+            placeholder="Enter name, email, or role"
+        >
+
+        <button type="submit">Search</button>
+        <a href="{{ url_for('auth.manage_users') }}">Clear Search</a>
+    </form>
+
+    <br>
+
     <table border="1" cellpadding="8">
         <thead>
             <tr>
@@ -17,6 +40,8 @@
                 <th>Email</th>
                 <th>Role</th>
                 <th>Approved</th>
+                <th>Status</th>
+                <th>Action</th>
             </tr>
         </thead>
 
@@ -28,16 +53,54 @@
                 <td>{{ user.email }}</td>
                 <td>{{ user.role }}</td>
                 <td>{{ "Yes" if user.is_approved else "No" }}</td>
+
+                <td>
+                    {{ "Active" if user.is_active else "Inactive" }}
+                </td>
+
+                <td>
+                    {% if user.role == "Admin" %}
+                        Protected
+                    {% elif user.is_active %}
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'auth.deactivate_user',
+                                user_id=user.id
+                            ) }}"
+                            style="display: inline;"
+                            onsubmit="return confirm('Deactivate this user?');"
+                        >
+                            <button type="submit">Deactivate</button>
+                        </form>
+                    {% else %}
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'auth.reactivate_user',
+                                user_id=user.id
+                            ) }}"
+                            style="display: inline;"
+                        >
+                            <button type="submit">Reactivate</button>
+                        </form>
+                    {% endif %}
+                </td>
             </tr>
             {% else %}
             <tr>
-                <td colspan="5">No users found.</td>
+                <td colspan="7">No users found.</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
 
-    <p><a href="{{ url_for('auth.admin_dashboard') }}">Back to Dashboard</a></p>
-    <p><a href="{{ url_for('auth.logout') }}">Logout</a></p>
+    <p>
+        <a href="{{ url_for('auth.admin_dashboard') }}">Back to Dashboard</a>
+    </p>
+
+    <p>
+        <a href="{{ url_for('auth.logout') }}">Logout</a>
+    </p>
 </body>
 </html>

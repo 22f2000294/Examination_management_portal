@@ -13,6 +13,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False)
     is_approved = db.Column(db.Boolean, default=False, nullable=False)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
 
     __table_args__ = (
         db.CheckConstraint(
@@ -30,37 +31,6 @@ class Course(db.Model):
     course_code = db.Column(db.String(30), unique=True, nullable=False)
     description = db.Column(db.Text, nullable=True)
     is_active = db.Column(db.Boolean, default=True, nullable=False)
-
-
-class Examination(db.Model):
-    __tablename__ = "examinations"
-
-    id = db.Column(db.Integer, primary_key=True)
-    title = db.Column(db.String(150), nullable=False)
-    description = db.Column(db.Text, nullable=True)
-
-    course_id = db.Column(
-        db.Integer,
-        db.ForeignKey("courses.id"),
-        nullable=False
-    )
-
-    duration_minutes = db.Column(db.Integer, nullable=False)
-    total_marks = db.Column(db.Integer, nullable=False)
-    is_active = db.Column(db.Boolean, default=True, nullable=False)
-
-    course = db.relationship("Course", backref="examinations")
-
-    __table_args__ = (
-        db.CheckConstraint(
-            "duration_minutes > 0",
-            name="check_positive_duration"
-        ),
-        db.CheckConstraint(
-            "total_marks > 0",
-            name="check_positive_total_marks"
-        ),
-    )
 
 
 class ExaminerProfile(db.Model):
@@ -104,15 +74,68 @@ class ExaminationRubric(db.Model):
     )
 
 
+from datetime import datetime
+
+class Examination(db.Model):
+    __tablename__ = "examinations"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(150), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+
+    course_id = db.Column(
+        db.Integer,
+        db.ForeignKey("courses.id"),
+        nullable=False
+    )
+
+    duration_minutes = db.Column(db.Integer, nullable=False)
+    total_marks = db.Column(db.Integer, nullable=False)
+
+    start_datetime = db.Column(db.DateTime, nullable=True)
+    end_datetime = db.Column(db.DateTime, nullable=True)
+
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    
+    slot_creation_open = db.Column(
+        db.Boolean,
+        default=True,
+        nullable=False
+    )
+
+    booking_open = db.Column(
+        db.Boolean,
+        default=True,
+        nullable=False
+    )
+
+
+    course = db.relationship("Course", backref="examinations")
+
+    __table_args__ = (
+        db.CheckConstraint(
+            "duration_minutes > 0",
+            name="check_positive_duration"
+        ),
+        db.CheckConstraint(
+            "total_marks > 0",
+            name="check_positive_total_marks"
+        ),
+    )
+
+
+
 class ExaminationSlot(db.Model):
     __tablename__ = "examination_slots"
 
     id = db.Column(db.Integer, primary_key=True)
+
     examination_id = db.Column(
         db.Integer,
         db.ForeignKey("examinations.id"),
         nullable=False
     )
+
     examiner_id = db.Column(
         db.Integer,
         db.ForeignKey("users.id"),
@@ -138,6 +161,7 @@ class ExaminationSlot(db.Model):
             name="check_valid_slot_time"
         ),
     )
+
 
 
 class Booking(db.Model):
