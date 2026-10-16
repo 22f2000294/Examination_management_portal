@@ -1,0 +1,75 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Examination History</title>
+</head>
+<body>
+    <h1>Examination Management Portal</h1>
+    <h2>My Examination History</h2>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    {% if bookings %}
+        <table border="1" cellpadding="8" cellspacing="0">
+            <thead>
+                <tr>
+                    <th>Examination</th>
+                    <th>Course</th>
+                    <th>Examiner</th>
+                    <th>Date</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Booking Date</th>
+                    <th>Status</th>
+                    <th>Marks</th>
+                    <th>Feedback</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for booking in bookings %}
+                    <tr>
+                        <td>{{ booking.slot.examination.title }}</td>
+                        <td>
+                            {{ booking.slot.examination.course.course_name
+                               if booking.slot.examination.course else "N/A" }}
+                        </td>
+                        <td>{{ booking.slot.examiner.name }}</td>
+                        <td>{{ booking.slot.slot_date }}</td>
+                        <td>{{ booking.slot.start_time }}</td>
+                        <td>{{ booking.slot.end_time }}</td>
+                        <td>{{ booking.booking_date }}</td>
+                        <td>{{ booking.status }}</td>
+                        <td>
+                            {{ booking.marks_obtained
+                               if booking.marks_obtained is not none
+                               else "Not evaluated" }}
+                        </td>
+                        <td>{{ booking.feedback or "No feedback yet" }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>You have no examination history yet.</p>
+    {% endif %}
+
+    <p>
+        <a href="{{ url_for('auth.student_dashboard') }}">
+            Back to Student Dashboard
+        </a>
+    </p>
+
+    <p>
+        <a href="{{ url_for('auth.student_bookings') }}">
+            Book Examination Slots
+        </a>
+    </p>
+</body>
+</html>

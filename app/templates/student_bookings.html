@@ -4,11 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Examination Bookings</title>
+    <title>Examination Slot Booking</title>
 </head>
 <body>
     <h1>Examination Management Portal</h1>
-    <h2>Book Examination Slots</h2>
+    <h2>Available Examinations and Slot Booking</h2>
 
     {% with messages = get_flashed_messages() %}
         {% for message in messages %}
@@ -16,10 +16,44 @@
         {% endfor %}
     {% endwith %}
 
+    <p>Welcome, {{ current_user.name }}!</p>
+
+    <hr>
+
+    <h3>Search Examinations</h3>
+
+    <form method="GET" action="{{ url_for('auth.student_bookings') }}">
+        <label for="search">Examination Name:</label>
+        <input
+            type="text"
+            id="search"
+            name="search"
+            value="{{ search_query }}"
+        >
+
+        <label for="course">Course:</label>
+        <select id="course" name="course">
+            <option value="">All Courses</option>
+            {% for course in courses %}
+                <option
+                    value="{{ course.id }}"
+                    {% if course_filter == course.id|string %}selected{% endif %}
+                >
+                    {{ course.name }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Search</button>
+        <a href="{{ url_for('auth.student_bookings') }}">Clear Filters</a>
+    </form>
+
+    <hr>
+
     <h3>Available Examination Slots</h3>
 
     {% if slots %}
-        <table border="1" cellpadding="8">
+        <table border="1" cellpadding="8" cellspacing="0">
             <thead>
                 <tr>
                     <th>Examination</th>
@@ -32,28 +66,34 @@
                     <th>Action</th>
                 </tr>
             </thead>
+
             <tbody>
                 {% for slot in slots %}
                     <tr>
                         <td>{{ slot.examination.title }}</td>
-                        <td>{{ slot.examination.course.course_name }}</td>
+                        <td>
+                            {{ slot.examination.course.course_name
+                               if slot.examination.course else "N/A" }}
+                        </td>
                         <td>{{ slot.examiner.name }}</td>
                         <td>{{ slot.slot_date }}</td>
                         <td>{{ slot.start_time }}</td>
                         <td>{{ slot.end_time }}</td>
                         <td>
                             {{ slot.capacity -
-                               (slot.bookings
-                               | selectattr('status', 'equalto', 'Booked')
-                               | list
-                               | length) }}
+                                (slot.bookings
+                                | selectattr('status', 'equalto', 'Booked')
+                                | list
+                                | length) }}
                         </td>
                         <td>
                             <form method="POST"
                                   action="{{ url_for('auth.student_bookings') }}">
-                                <input type="hidden"
-                                       name="slot_id"
-                                       value="{{ slot.id }}">
+                                <input
+                                    type="hidden"
+                                    name="slot_id"
+                                    value="{{ slot.id }}"
+                                >
                                 <button type="submit">Book Slot</button>
                             </form>
                         </td>
@@ -62,47 +102,64 @@
             </tbody>
         </table>
     {% else %}
-        <p>No available examination slots found.</p>
+        <p>No examination slots are currently available for booking.</p>
     {% endif %}
 
     <hr>
 
-    <h3>My Bookings</h3>
+    <h3>My Examination Records</h3>
 
     {% if my_bookings %}
-        <table border="1" cellpadding="8">
+        <table border="1" cellpadding="8" cellspacing="0">
             <thead>
                 <tr>
-                    <th>Booking ID</th>
                     <th>Examination</th>
+                    <th>Course</th>
                     <th>Date</th>
                     <th>Start Time</th>
                     <th>End Time</th>
-                    <th>Examiner</th>
                     <th>Status</th>
+                    <th>Marks</th>
+                    <th>Feedback</th>
                 </tr>
             </thead>
+
             <tbody>
                 {% for booking in my_bookings %}
                     <tr>
-                        <td>{{ booking.id }}</td>
                         <td>{{ booking.slot.examination.title }}</td>
+                        <td>
+                            {{ booking.slot.examination.course.course_name
+                               if booking.slot.examination.course else "N/A" }}
+                        </td>
                         <td>{{ booking.slot.slot_date }}</td>
                         <td>{{ booking.slot.start_time }}</td>
                         <td>{{ booking.slot.end_time }}</td>
-                        <td>{{ booking.slot.examiner.name }}</td>
                         <td>{{ booking.status }}</td>
+                        <td>
+                            {{ booking.marks_obtained
+                               if booking.marks_obtained is not none
+                               else "Not evaluated" }}
+                        </td>
+                        <td>{{ booking.feedback or "No feedback yet" }}</td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
     {% else %}
-        <p>You have not booked any examination slots.</p>
+        <p>You have not booked any examination slots yet.</p>
     {% endif %}
 
-    <br>
-    <a href="{{ url_for('auth.student_dashboard') }}">
-        Back to Student Dashboard
-    </a>
+    <hr>
+
+    <p>
+        <a href="{{ url_for('auth.student_dashboard') }}">
+            Back to Student Dashboard
+        </a>
+    </p>
+
+    <p>
+        <a href="{{ url_for('auth.logout') }}">Logout</a>
+    </p>
 </body>
 </html>

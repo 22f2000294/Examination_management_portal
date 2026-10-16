@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings</title>
+</head>
+<body>
+    <h1>Examination Management Portal</h1>
+    <h2>My Examination Bookings</h2>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    {% if bookings %}
+        <table border="1" cellpadding="8" cellspacing="0">
+            <thead>
+                <tr>
+                    <th>Examination</th>
+                    <th>Course</th>
+                    <th>Examiner</th>
+                    <th>Date</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Status</th>
+                    <th>Marks</th>
+                    <th>Feedback</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for booking in bookings %}
+                    <tr>
+                        <td>{{ booking.slot.examination.title }}</td>
+                        <td>
+                            {{ booking.slot.examination.course.course_name
+                               if booking.slot.examination.course else "N/A" }}
+                        </td>
+                        <td>{{ booking.slot.examiner.name }}</td>
+                        <td>{{ booking.slot.slot_date }}</td>
+                        <td>{{ booking.slot.start_time }}</td>
+                        <td>{{ booking.slot.end_time }}</td>
+                        <td>{{ booking.status }}</td>
+                        <td>
+                            {{ booking.marks_obtained
+                               if booking.marks_obtained is not none
+                               else "Not evaluated" }}
+                        </td>
+                        <td>{{ booking.feedback or "No feedback yet" }}</td>
+                        <td>
+                            {% if booking.status == "Booked" %}
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('auth.cancel_booking', booking_id=booking.id) }}"
+                                    onsubmit="return confirm('Are you sure you want to cancel this booking?');"
+                                >
+                                    <button type="submit">Cancel Booking</button>
+                                </form>
+                            {% else %}
+                                Not available
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>You have not booked any examination slots yet.</p>
+    {% endif %}
+
+    <p>
+        <a href="{{ url_for('auth.student_dashboard') }}">
+            Back to Student Dashboard
+        </a>
+    </p>
+
+    <p>
+        <a href="{{ url_for('auth.student_bookings') }}">
+            Book More Examination Slots
+        </a>
+    </p>
+
+    <p>
+        <a href="{{ url_for('auth.logout') }}">Logout</a>
+    </p>
+</body>
+</html>

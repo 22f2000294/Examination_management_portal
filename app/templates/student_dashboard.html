@@ -1,4 +1,4 @@
-html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,14 +10,99 @@ html
     <h1>Examination Management Portal</h1>
     <h2>Student Dashboard</h2>
 
-    <p>Welcome, {{ current_user.name }}!</p>
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
 
+    <p>Welcome, {{ current_user.name }}!</p>
     <p>You are logged in as a Student.</p>
 
-    <a href="{{ url_for('auth.student_bookings') }}">
-        Book Examination Slots
-    </a>
+    <hr>
 
-    <a href="{{ url_for('auth.logout') }}">Logout</a>
+    <h3>Upcoming Examinations</h3>
+
+    {% if upcoming_examinations %}
+        <table border="1" cellpadding="8">
+            <thead>
+                <tr>
+                    <th>Examination</th>
+                    <th>Course</th>
+                    <th>Examiner</th>
+                    <th>Date</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Available Seats</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for slot in upcoming_examinations %}
+                    <tr>
+                        <td>{{ slot.examination.title }}</td>
+                        <td>
+                            {{ slot.examination.course.course_name
+                               if slot.examination.course else "N/A" }}
+                        </td>
+                        <td>{{ slot.examiner.name }}</td>
+                        <td>{{ slot.slot_date }}</td>
+                        <td>{{ slot.start_time }}</td>
+                        <td>{{ slot.end_time }}</td>
+                        <td>
+                            {{ slot.capacity -
+                                (slot.bookings
+                                | selectattr('status', 'equalto', 'Booked')
+                                | list
+                                | length) }}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No upcoming examinations are currently available.</p>
+    {% endif %}
+
+    <p>
+        <a href="{{ url_for('auth.student_examination_schedule') }}">
+            View Examination Schedule
+        </a>
+    </p>
+
+    <p>
+        <a href="{{ url_for('auth.student_examination_history') }}">
+            View My Examination History
+        </a>
+    </p>
+
+    <p>
+        <a href="{{ url_for('auth.student_bookings') }}">
+            Book Examination Slots
+        </a>
+    </p>
+
+    <hr>
+
+    <h3>My Examination Records</h3>
+
+    <p>
+        <a href="{{ url_for('auth.my_bookings') }}">
+            View My Bookings and Booking Status
+        </a>
+    </p>
+
+    <hr>
+
+    <h3>Account</h3>
+
+    <p>
+        <a href="{{ url_for('auth.update_student_profile') }}">
+            Update Profile
+        </a>
+    </p>
+
+    <p>
+        <a href="{{ url_for('auth.logout') }}">Logout</a>
+    </p>
 </body>
 </html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examination Schedule</title>
+</head>
+<body>
+    <h1>Examination Management Portal</h1>
+    <h2>Examination Schedule</h2>
+
+    {% if schedule %}
+        <table border="1" cellpadding="8" cellspacing="0">
+            <thead>
+                <tr>
+                    <th>Examination</th>
+                    <th>Course</th>
+                    <th>Examiner</th>
+                    <th>Date</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for slot in schedule %}
+                    <tr>
+                        <td>{{ slot.examination.title }}</td>
+                        <td>
+                            {{ slot.examination.course.course_name
+                               if slot.examination.course else "N/A" }}
+                        </td>
+                        <td>{{ slot.examiner.name }}</td>
+                        <td>{{ slot.slot_date }}</td>
+                        <td>{{ slot.start_time }}</td>
+                        <td>{{ slot.end_time }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No upcoming examinations are scheduled.</p>
+    {% endif %}
+
+    <p>
+        <a href="{{ url_for('auth.student_dashboard') }}">
+            Back to Student Dashboard
+        </a>
+    </p>
+
+    <p>
+        <a href="{{ url_for('auth.student_bookings') }}">
+            Book Examination Slots
+        </a>
+    </p>
+</body>
+</html>

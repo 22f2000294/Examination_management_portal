@@ -19,6 +19,8 @@
     <p>Welcome, {{ current_user.name }}!</p>
     <p>You are logged in as an Examiner.</p>
 
+    <hr>
+
     <h3>Dashboard Summary</h3>
     <ul>
         <li>Total Assigned Examinations: {{ total_examinations }}</li>
@@ -27,10 +29,12 @@
         <li>Pending Evaluations: {{ pending_evaluations }}</li>
     </ul>
 
+    <hr>
+
     <h3>My Assigned Examination Slots</h3>
 
     {% if assigned_slots %}
-        <table border="1" cellpadding="8">
+        <table border="1" cellpadding="8" cellspacing="0">
             <thead>
                 <tr>
                     <th>Slot ID</th>
@@ -41,14 +45,19 @@
                     <th>End Time</th>
                     <th>Capacity</th>
                     <th>Status</th>
+                    <th>Action</th>
                 </tr>
             </thead>
+
             <tbody>
                 {% for slot in assigned_slots %}
                     <tr>
                         <td>{{ slot.id }}</td>
                         <td>{{ slot.examination.title }}</td>
-                        <td>{{ slot.examination.course.course_name }}</td>
+                        <td>
+                            {{ slot.examination.course.course_name
+                               if slot.examination.course else "N/A" }}
+                        </td>
                         <td>{{ slot.slot_date }}</td>
                         <td>{{ slot.start_time }}</td>
                         <td>{{ slot.end_time }}</td>
@@ -60,6 +69,14 @@
                                 Inactive
                             {% endif %}
                         </td>
+                        <td>
+                            <a href="{{ url_for(
+                                'auth.examiner_slot_bookings',
+                                slot_id=slot.id
+                            ) }}">
+                                View Booked Students
+                            </a>
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>
@@ -68,14 +85,18 @@
         <p>No examination slots have been assigned to you yet.</p>
     {% endif %}
 
-    <p>
-    <a href="{{ url_for('auth.update_examiner_profile') }}">
-        Update Profile
-    </a>
-</p>
+    <hr>
 
-<p>
-    <a href="{{ url_for('auth.logout') }}">Logout</a>
-</p>
+    <h3>Account</h3>
+
+    <p>
+        <a href="{{ url_for('auth.update_examiner_profile') }}">
+            Update Profile
+        </a>
+    </p>
+
+    <p>
+        <a href="{{ url_for('auth.logout') }}">Logout</a>
+    </p>
 </body>
 </html>

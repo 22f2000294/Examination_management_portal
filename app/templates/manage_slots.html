@@ -16,6 +16,8 @@
         {% endfor %}
     {% endwith %}
 
+    <hr>
+
     <h3>Create Examination Slot</h3>
 
     <form method="POST" action="{{ url_for('auth.manage_slots') }}">
@@ -24,8 +26,14 @@
         <select id="examination_id" name="examination_id" required>
             <option value="">Select Examination</option>
             {% for examination in examinations %}
-                <option value="{{ examination.id }}">
+                <option
+                    value="{{ examination.id }}"
+                    {% if not examination.slot_creation_open %}disabled{% endif %}
+                >
                     {{ examination.title }}
+                    {% if not examination.slot_creation_open %}
+                        (Slot Creation Closed)
+                    {% endif %}
                 </option>
             {% endfor %}
         </select>
@@ -73,7 +81,7 @@
     <h3>Existing Examination Slots</h3>
 
     {% if slots %}
-        <table border="1" cellpadding="8">
+        <table border="1" cellpadding="8" cellspacing="0">
             <thead>
                 <tr>
                     <th>Slot ID</th>
@@ -84,11 +92,12 @@
                     <th>End Time</th>
                     <th>Capacity</th>
                     <th>Status</th>
-                    <th>Action</th>
+                    <th>Change Status</th>
                     <th>Edit Slot</th>
                     <th>Reassign Examiner</th>
                 </tr>
             </thead>
+
             <tbody>
                 {% for slot in slots %}
                     <tr>
@@ -99,7 +108,7 @@
                         <td>{{ slot.start_time }}</td>
                         <td>{{ slot.end_time }}</td>
                         <td>{{ slot.capacity }}</td>
-                        
+
                         <td>
                             {% if slot.is_active %}
                                 Active
@@ -107,11 +116,17 @@
                                 Inactive
                             {% endif %}
                         </td>
+
                         <td>
                             <form
                                 method="POST"
-                                action="{{ url_for('auth.toggle_slot', slot_id=slot.id) }}"
-                                onsubmit="return confirm('Are you sure you want to change this slot status?');"
+                                action="{{ url_for(
+                                    'auth.toggle_slot',
+                                    slot_id=slot.id
+                                ) }}"
+                                onsubmit="return confirm(
+                                    'Are you sure you want to change this slot status?'
+                                );"
                             >
                                 {% if slot.is_active %}
                                     <button type="submit">Deactivate</button>
@@ -120,21 +135,24 @@
                                 {% endif %}
                             </form>
                         </td>
-                        <td>
-                            <a href="{{ url_for('auth.reassign_examiner', slot_id=slot.id) }}">
-                                Reassign
-                            </a>
-                        </td>
+
                         <td>
                             {% if not slot.examination.booking_open %}
-                                <a href="{{ url_for('auth.edit_slot', slot_id=slot.id) }}">
-                                    Edit
-                                </a>
+                                <a href="{{ url_for(
+                                    'auth.edit_slot',
+                                    slot_id=slot.id
+                                ) }}">Edit</a>
                             {% else %}
                                 Editing closed
                             {% endif %}
                         </td>
 
+                        <td>
+                            <a href="{{ url_for(
+                                'auth.reassign_examiner',
+                                slot_id=slot.id
+                            ) }}">Reassign</a>
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>
@@ -144,6 +162,7 @@
     {% endif %}
 
     <br>
+
     <a href="{{ url_for('auth.admin_dashboard') }}">
         Back to Admin Dashboard
     </a>

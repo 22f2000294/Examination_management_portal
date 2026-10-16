@@ -141,7 +141,6 @@ def admin_dashboard():
     )
 
 
-
 @auth_bp.route("/student/dashboard")
 @login_required
 def student_dashboard():
@@ -149,7 +148,43 @@ def student_dashboard():
         flash("You are not authorized to access this page.")
         return redirect(url_for("home"))
 
-    return render_template("student_dashboard.html")
+    from datetime import datetime
+    from app.models import ExaminationSlot, Booking
+
+    today = datetime.now().date()
+
+    upcoming_slots = ExaminationSlot.query.filter(
+        ExaminationSlot.is_active.is_(True),
+        ExaminationSlot.slot_date >= today
+    ).order_by(
+        ExaminationSlot.slot_date.asc(),
+        ExaminationSlot.start_time.asc()
+    ).all()
+
+    upcoming_examinations = []
+
+    for slot in upcoming_slots:
+        examination = slot.examination
+
+        if not examination.is_active:
+            continue
+
+        #if examination.start_datetime and examination.start_datetime < datetime.now():
+          #  continue
+
+        booked_count = Booking.query.filter_by(
+            slot_id=slot.id,
+            status="Booked"
+        ).count()
+
+        if booked_count < slot.capacity:
+            upcoming_examinations.append(slot)
+
+    return render_template(
+        "student_dashboard.html",
+        upcoming_examinations=upcoming_examinations
+    )
+
 
 
 
@@ -1158,6 +1193,9 @@ def reschedule_booking(booking_id):
 
 
 
+
+
+
 @auth_bp.route("/student/bookings", methods=["GET", "POST"])
 @login_required
 def student_bookings():
@@ -1165,8 +1203,10 @@ def student_bookings():
         flash("Only students can book examination slots.")
         return redirect(url_for("home"))
 
+    from datetime import datetime
     from app.models import Booking, ExaminationSlot
 
+    # Handle slot booking
     if request.method == "POST":
         slot_id = request.form.get("slot_id", type=int)
 
@@ -1175,44 +1215,80 @@ def student_bookings():
             is_active=True
         ).first()
 
-        
-        if slot and not slot.examination.booking_open:
-            flash("Student booking is currently closed for this examination.")
-            return redirect(url_for("auth.student_bookings"))
-
-
         if not slot:
             flash("Please select a valid active slot.")
-        elif not slot.examination.is_active:
+            return redirect(url_for("auth.student_bookings"))
+
+        examination = slot.examination
+
+        if not examination.is_active:
             flash("This examination is not available.")
-        else:
-            existing_booking = Booking.query.filter_by(
-                student_id=current_user.id,
-                slot_id=slot.id
-            ).first()
+            return redirect(url_for("auth.student_bookings"))
 
-            booked_count = Booking.query.filter_by(
-                slot_id=slot.id,
-                status="Booked"
-            ).count()
+        if not examination.booking_open:
+            flash(
+                "Student booking is currently closed "
+                "for this examination."
+            )
+            return redirect(url_for("auth.student_bookings"))
 
-            if existing_booking:
+        
+        
+        # Check whether a booking record already exists for this student and slot
+        existing_booking = Booking.query.filter_by(
+            student_id=current_user.id,
+            slot_id=slot.id
+        ).first()
+
+        if existing_booking:
+            # Block booking if the previous booking is still active
+            if existing_booking.status == "Booked":
                 flash("You have already booked this slot.")
-            elif booked_count >= slot.capacity:
-                flash("This slot is fully booked.")
-            else:
-                booking = Booking(
-                    student_id=current_user.id,
-                    slot_id=slot.id,
-                    status="Booked"
-                )
+                return redirect(url_for("auth.student_bookings"))
 
-                db.session.add(booking)
+            # Allow a cancelled booking to be booked again
+            if existing_booking.status == "Cancelled":
+                existing_booking.status = "Booked"
+                existing_booking.booking_date = datetime.now()
+                existing_booking.marks_obtained = None
+                existing_booking.feedback = None
                 db.session.commit()
 
                 flash("Examination slot booked successfully.")
                 return redirect(url_for("auth.student_bookings"))
 
+            # Do not allow rebooking a completed examination
+            flash("You cannot book this slot because it is already completed.")
+            return redirect(url_for("auth.student_bookings"))
+
+        # Check available capacity
+        booked_count = Booking.query.filter_by(
+            slot_id=slot.id,
+            status="Booked"
+        ).count()
+
+        if booked_count >= slot.capacity:
+            flash("This slot is fully booked.")
+            return redirect(url_for("auth.student_bookings"))
+
+        # Create a new booking if no previous record exists
+        booking = Booking(
+            student_id=current_user.id,
+            slot_id=slot.id,
+            status="Booked"
+        )
+
+        db.session.add(booking)
+        db.session.commit()
+
+        flash("Examination slot booked successfully.")
+        return redirect(url_for("auth.student_bookings"))
+
+    # Read search and filter values
+    search_query = request.args.get("search", "").strip().casefold()
+    course_filter = request.args.get("course", "").strip()
+
+    # Fetch active slots in chronological order
     slots = ExaminationSlot.query.filter_by(
         is_active=True
     ).order_by(
@@ -1221,28 +1297,161 @@ def student_bookings():
     ).all()
 
     available_slots = []
+    course_options_dict = {}
 
+    # Filter each slot exactly once
     for slot in slots:
-        if not slot.examination.is_active or not slot.examination.booking_open:
+        examination = slot.examination
+
+        # Skip inactive examinations
+        if not examination.is_active:
             continue
 
+        # Only show examinations open for booking
+        if not examination.booking_open:
+            continue
+
+        # Collect course options
+        if examination.course:
+            course_options_dict[examination.course_id] = (
+                examination.course.course_name
+            )
+
+        # Search by examination title
+        normalized_search = " ".join(search_query.split())
+        normalized_title = " ".join(
+            examination.title.casefold().split()
+        )
+
+        if normalized_search:
+            search_words = normalized_search.split()
+            title_words = normalized_title.split()
+
+            # Match individual words, including basic/basics
+            matches_search = all(
+                any(word in title_word for title_word in title_words)
+                for word in search_words
+            )
+
+            if not matches_search:
+                continue
+
+        # Filter by course
+        if (
+            course_filter
+            and str(examination.course_id) != course_filter
+        ):
+            continue
+
+        # Count active bookings for this slot
         booked_count = Booking.query.filter_by(
             slot_id=slot.id,
             status="Booked"
         ).count()
 
+        # Add the slot only once if seats are available
         if booked_count < slot.capacity:
             available_slots.append(slot)
 
+    # Prepare course dropdown options
+    course_options = [
+        {"id": course_id, "name": course_name}
+        for course_id, course_name in sorted(
+            course_options_dict.items(),
+            key=lambda item: item[1].casefold()
+        )
+    ]
+
+    # Fetch the current student's bookings
     my_bookings = Booking.query.filter_by(
         student_id=current_user.id
-    ).order_by(Booking.id.desc()).all()
+    ).order_by(
+        Booking.id.desc()
+    ).all()
 
     return render_template(
         "student_bookings.html",
         slots=available_slots,
-        my_bookings=my_bookings
+        my_bookings=my_bookings,
+        search_query=request.args.get("search", "").strip(),
+        course_filter=course_filter,
+        courses=course_options
     )
+
+
+@auth_bp.route("/student/my-bookings")
+@login_required
+def my_bookings():
+    from app.models import Booking
+
+    if current_user.role != "Student":
+        flash("Only students can view their bookings.")
+        return redirect(url_for("home"))
+
+    bookings = Booking.query.filter_by(
+        student_id=current_user.id
+    ).order_by(
+        Booking.id.desc()
+    ).all()
+
+    return render_template(
+        "my_bookings.html",
+        bookings=bookings
+    )
+
+
+
+@auth_bp.route(
+    "/student/bookings/<int:booking_id>/cancel",
+    methods=["POST"]
+)
+@login_required
+def cancel_booking(booking_id):
+    from datetime import datetime
+    from app.models import Booking
+
+    # Only students can cancel bookings
+    if current_user.role != "Student":
+        flash("Only students can cancel their bookings.")
+        return redirect(url_for("home"))
+
+    # Verify that the booking belongs to the logged-in student
+    booking = Booking.query.filter_by(
+        id=booking_id,
+        student_id=current_user.id
+    ).first_or_404()
+
+    # Only active bookings can be cancelled
+    if booking.status != "Booked":
+        flash("Only active bookings can be cancelled.")
+        return redirect(url_for("auth.student_bookings"))
+
+    examination = booking.slot.examination
+
+    # Check whether the examination has a scheduled start time
+    if examination.start_datetime is None:
+        flash(
+            "Cancellation is unavailable because the "
+            "examination start time is not scheduled."
+        )
+        return redirect(url_for("auth.student_bookings"))
+
+    # Prevent cancellation once the examination starts
+    if datetime.now() >= examination.start_datetime:
+        flash(
+            "Bookings cannot be cancelled after the "
+            "examination starts."
+        )
+        return redirect(url_for("auth.student_bookings"))
+
+    # Cancel the booking
+    booking.status = "Cancelled"
+    db.session.commit()
+
+    flash("Examination booking cancelled successfully.")
+    return redirect(url_for("auth.student_bookings"))
+
+
 
 
 
@@ -1319,6 +1528,30 @@ def examination_history():
     )
 
 
+
+@auth_bp.route("/student/examination-history")
+@login_required
+def student_examination_history():
+    from app.models import Booking
+
+    if current_user.role != "Student":
+        flash("Only students can view their examination history.")
+        return redirect(url_for("home"))
+
+    bookings = Booking.query.filter_by(
+        student_id=current_user.id
+    ).order_by(
+        Booking.booking_date.desc()
+    ).all()
+
+    return render_template(
+        "student_examination_history.html",
+        bookings=bookings
+    )
+
+
+
+
 @auth_bp.route(
     "/admin/examinations/<int:examination_id>/toggle-setting/<string:setting>",
     methods=["POST"]
@@ -1334,19 +1567,23 @@ def toggle_examination_setting(examination_id, setting):
     examination = Examination.query.get_or_404(examination_id)
 
     if setting == "slot_creation":
-        examination.slot_creation_open = not examination.slot_creation_open
-        message = (
-            "Slot creation opened."
-            if examination.slot_creation_open
-            else "Slot creation closed."
+        examination.slot_creation_open = (
+            not examination.slot_creation_open
         )
+
+        if examination.slot_creation_open:
+            message = "Slot creation opened."
+        else:
+            message = "Slot creation closed."
+
     elif setting == "booking":
         examination.booking_open = not examination.booking_open
-        message = (
-            "Student booking opened."
-            if examination.booking_open
-            else "Student booking closed."
-        )
+
+        if examination.booking_open:
+            message = "Student booking opened."
+        else:
+            message = "Student booking closed."
+
     else:
         flash("Invalid setting.")
         return redirect(url_for("auth.manage_examinations"))
@@ -1355,8 +1592,6 @@ def toggle_examination_setting(examination_id, setting):
     flash(message)
 
     return redirect(url_for("auth.manage_examinations"))
-
-
 
 
 @auth_bp.route(
@@ -1391,6 +1626,14 @@ def evaluate_booking(booking_id):
 
     total_marks = booking.slot.examination.total_marks
     rubrics = booking.slot.examination.rubrics
+    if not rubrics:
+        flash("No evaluation rubrics are configured for this examination.")
+        return redirect(
+            url_for(
+                "auth.examiner_slot_bookings",
+                slot_id=booking.slot_id
+            )
+        )
 
     saved_scores = {
         score.rubric_id: score
@@ -1517,6 +1760,75 @@ def update_examiner_profile():
         "update_examiner_profile.html",
         profile=profile
     )
+
+
+
+@auth_bp.route("/student/update-profile", methods=["GET", "POST"])
+@login_required
+def update_student_profile():
+    if current_user.role != "Student":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+
+        if not name or not email:
+            flash("Name and email are required.")
+        else:
+            existing_user = User.query.filter(
+                User.email == email,
+                User.id != current_user.id
+            ).first()
+
+            if existing_user:
+                flash("This email address is already registered.")
+            else:
+                current_user.name = name
+                current_user.email = email
+                db.session.commit()
+
+                flash("Profile updated successfully.")
+                return redirect(
+                    url_for("auth.update_student_profile")
+                )
+
+    return render_template("update_student_profile.html")
+
+
+@auth_bp.route("/student/examination-schedule")
+@login_required
+def student_examination_schedule():
+    from datetime import datetime
+    from app.models import ExaminationSlot
+
+    if current_user.role != "Student":
+        flash("Only students can view the examination schedule.")
+        return redirect(url_for("home"))
+
+    today = datetime.now().date()
+
+    schedule = ExaminationSlot.query.join(
+        ExaminationSlot.examination
+    ).filter(
+        ExaminationSlot.is_active.is_(True),
+        ExaminationSlot.slot_date >= today
+    ).order_by(
+        ExaminationSlot.slot_date.asc(),
+        ExaminationSlot.start_time.asc()
+    ).all()
+
+    schedule = [
+        slot for slot in schedule
+        if slot.examination.is_active
+    ]
+
+    return render_template(
+        "student_examination_schedule.html",
+        schedule=schedule
+    )
+
 
 
 
