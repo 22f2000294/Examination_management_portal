@@ -1248,10 +1248,21 @@ def student_bookings():
 
             # Allow a cancelled booking to be booked again
             if existing_booking.status == "Cancelled":
+
+                booked_count = Booking.query.filter_by(
+                    slot_id=slot.id,
+                    status="Booked"
+                ).count()
+
+                if booked_count >= slot.capacity:
+                    flash("This slot is fully booked.")
+                    return redirect(url_for("auth.student_bookings"))
+
                 existing_booking.status = "Booked"
                 existing_booking.booking_date = datetime.now()
                 existing_booking.marks_obtained = None
                 existing_booking.feedback = None
+
                 db.session.commit()
 
                 flash("Examination slot booked successfully.")
@@ -1379,9 +1390,12 @@ def student_bookings():
     )
 
 
+
+
 @auth_bp.route("/student/my-bookings")
 @login_required
 def my_bookings():
+    from datetime import datetime
     from app.models import Booking
 
     if current_user.role != "Student":
@@ -1394,10 +1408,24 @@ def my_bookings():
         Booking.id.desc()
     ).all()
 
+    now = datetime.now()
+
+    for booking in bookings:
+        slot_start = datetime.combine(
+            booking.slot.slot_date,
+            booking.slot.start_time
+        )
+
+        booking.can_cancel = (
+            booking.status == "Booked"
+            and now < slot_start
+        )
+
     return render_template(
         "my_bookings.html",
         bookings=bookings
     )
+
 
 
 
@@ -1410,47 +1438,36 @@ def cancel_booking(booking_id):
     from datetime import datetime
     from app.models import Booking
 
-    # Only students can cancel bookings
     if current_user.role != "Student":
         flash("Only students can cancel their bookings.")
         return redirect(url_for("home"))
 
-    # Verify that the booking belongs to the logged-in student
     booking = Booking.query.filter_by(
         id=booking_id,
         student_id=current_user.id
     ).first_or_404()
 
-    # Only active bookings can be cancelled
     if booking.status != "Booked":
         flash("Only active bookings can be cancelled.")
         return redirect(url_for("auth.student_bookings"))
 
-    examination = booking.slot.examination
+    slot = booking.slot
 
-    # Check whether the examination has a scheduled start time
-    if examination.start_datetime is None:
-        flash(
-            "Cancellation is unavailable because the "
-            "examination start time is not scheduled."
-        )
+    # Use the actual booked slot's start date and time.
+    slot_start = datetime.combine(
+        slot.slot_date,
+        slot.start_time
+    )
+
+    if datetime.now() >= slot_start:
+        flash("Bookings cannot be cancelled after the slot starts.")
         return redirect(url_for("auth.student_bookings"))
 
-    # Prevent cancellation once the examination starts
-    if datetime.now() >= examination.start_datetime:
-        flash(
-            "Bookings cannot be cancelled after the "
-            "examination starts."
-        )
-        return redirect(url_for("auth.student_bookings"))
-
-    # Cancel the booking
     booking.status = "Cancelled"
     db.session.commit()
 
     flash("Examination booking cancelled successfully.")
     return redirect(url_for("auth.student_bookings"))
-
 
 
 
