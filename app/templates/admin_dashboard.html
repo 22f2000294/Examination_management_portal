@@ -5,6 +5,37 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - Examination Portal</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 25px;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin: 25px 0;
+        }
+
+        .chart-box {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 18px;
+            min-width: 0;
+        }
+
+        .chart-box h3 {
+            text-align: center;
+        }
+
+        .chart-box canvas {
+            max-height: 320px;
+        }
+    </style>
 </head>
 <body>
     <h1>Examination Management Portal</h1>
@@ -27,42 +58,131 @@
         <li>Total Bookings: {{ total_bookings }}</li>
     </ul>
 
+    <h2>Dashboard Charts and Visualization</h2>
+
+    <div class="charts-container">
+        <div class="chart-box">
+            <h3>Booking Status</h3>
+            <canvas id="bookingChart"></canvas>
+        </div>
+
+        <div class="chart-box">
+            <h3>Examination Status</h3>
+            <canvas id="examinationChart"></canvas>
+        </div>
+
+        <div class="chart-box">
+            <h3>Examiner Workload</h3>
+            <canvas id="examinerChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Booking status chart
+        new Chart(document.getElementById("bookingChart"), {
+            type: "doughnut",
+            data: {
+                labels: ["Booked", "Completed", "Cancelled"],
+                datasets: [{
+                    label: "Number of Bookings",
+                    data: [
+                        {{ booked_count | tojson }},
+                        {{ completed_count | tojson }},
+                        {{ cancelled_count | tojson }}
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+        });
+
+        // Active and inactive examinations
+        new Chart(document.getElementById("examinationChart"), {
+            type: "bar",
+            data: {
+                labels: ["Active", "Inactive"],
+                datasets: [{
+                    label: "Number of Examinations",
+                    data: [
+                        {{ examination_stats.active | tojson }},
+                        {{ examination_stats.inactive | tojson }}
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
+            }
+        });
+
+        // Bookings assigned to each examiner
+        new Chart(document.getElementById("examinerChart"), {
+            type: "bar",
+            data: {
+                labels: [
+                    {% for examiner in examiner_workload %}
+                        {{ examiner[0] | tojson }}{% if not loop.last %},{% endif %}
+                    {% endfor %}
+                ],
+                datasets: [{
+                    label: "Number of Bookings",
+                    data: [
+                        {% for examiner in examiner_workload %}
+                            {{ examiner[1] | tojson }}{% if not loop.last %},{% endif %}
+                        {% endfor %}
+                    ]
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+
     <h3>Admin Menu</h3>
     <ul>
         <li>
-            <a href="{{ url_for('auth.manage_users') }}">
-                Manage Users
-            </a>
+            <a href="{{ url_for('auth.manage_users') }}">Manage Users</a>
         </li>
         <li>
-            <a href="{{ url_for('auth.manage_examiners') }}">
-                Approve Examiners
-            </a>
+            <a href="{{ url_for('auth.manage_examiners') }}">Approve Examiners</a>
         </li>
         <li>
-            <a href="{{ url_for('auth.manage_courses') }}">
-                Manage Courses
-            </a>
+            <a href="{{ url_for('auth.manage_courses') }}">Manage Courses</a>
         </li>
         <li>
-            <a href="{{ url_for('auth.manage_examinations') }}">
-                Manage Examinations
-            </a>
+            <a href="{{ url_for('auth.manage_examinations') }}">Manage Examinations</a>
         </li>
         <li>
-            <a href="{{ url_for('auth.manage_bookings') }}">
-                View Bookings
-            </a>
+            <a href="{{ url_for('auth.manage_bookings') }}">View Bookings</a>
         </li>
         <li>
-            <a href="{{ url_for('auth.manage_slots') }}">
-                Manage Examination Slots
-            </a>
+            <a href="{{ url_for('auth.manage_slots') }}">Manage Examination Slots</a>
         </li>
         <li>
-            <a href="{{ url_for('auth.examination_history') }}">
-                Examination History
-            </a>
+            <a href="{{ url_for('auth.examination_history') }}">Examination History</a>
         </li>
     </ul>
 

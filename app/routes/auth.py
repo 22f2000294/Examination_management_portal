@@ -126,6 +126,7 @@ def logout():
     return redirect(url_for("home"))
 
 
+
 @auth_bp.route("/admin/dashboard")
 @login_required
 def admin_dashboard():
@@ -139,6 +140,7 @@ def admin_dashboard():
         ExaminationSlot,
         Booking
     )
+    from sqlalchemy import func
 
     total_courses = Course.query.count()
     total_examinations = Examination.query.count()
@@ -147,6 +149,49 @@ def admin_dashboard():
     total_slots = ExaminationSlot.query.count()
     total_bookings = Booking.query.count()
 
+    # Booking status statistics
+    booked_count = Booking.query.filter_by(
+        status="Booked"
+    ).count()
+
+    completed_count = Booking.query.filter_by(
+        status="Completed"
+    ).count()
+
+    cancelled_count = Booking.query.filter_by(
+        status="Cancelled"
+    ).count()
+
+    # Examination completion statistics
+    examination_stats = {
+        "total": total_examinations,
+        "active": Examination.query.filter_by(
+            is_active=True
+        ).count(),
+        "inactive": Examination.query.filter_by(
+            is_active=False
+        ).count()
+    }
+
+    # Examiner workload: number of bookings assigned
+    examiner_workload = (
+        db.session.query(
+            User.name,
+            func.count(Booking.id).label("booking_count")
+        )
+        .join(
+            ExaminationSlot,
+            ExaminationSlot.examiner_id == User.id
+        )
+        .outerjoin(
+            Booking,
+            Booking.slot_id == ExaminationSlot.id
+        )
+        .filter(User.role == "Examiner")
+        .group_by(User.id, User.name)
+        .all()
+    )
+
     return render_template(
         "admin_dashboard.html",
         total_courses=total_courses,
@@ -154,8 +199,15 @@ def admin_dashboard():
         total_examiners=total_examiners,
         total_students=total_students,
         total_slots=total_slots,
-        total_bookings=total_bookings
+        total_bookings=total_bookings,
+        booked_count=booked_count,
+        completed_count=completed_count,
+        cancelled_count=cancelled_count,
+        examination_stats=examination_stats,
+        examiner_workload=examiner_workload
     )
+
+
 
 
 @auth_bp.route("/student/dashboard")
@@ -170,6 +222,7 @@ def student_dashboard():
 
     today = datetime.now().date()
 
+    # Get upcoming active examination slots.
     upcoming_slots = ExaminationSlot.query.filter(
         ExaminationSlot.is_active.is_(True),
         ExaminationSlot.slot_date >= today
@@ -181,13 +234,8 @@ def student_dashboard():
     upcoming_examinations = []
 
     for slot in upcoming_slots:
-        examination = slot.examination
-
-        if not examination.is_active:
+        if not slot.examination or not slot.examination.is_active:
             continue
-
-        #if examination.start_datetime and examination.start_datetime < datetime.now():
-          #  continue
 
         booked_count = Booking.query.filter_by(
             slot_id=slot.id,
@@ -197,11 +245,77 @@ def student_dashboard():
         if booked_count < slot.capacity:
             upcoming_examinations.append(slot)
 
+    # Get all bookings belonging to the current student.
+    student_bookings = Booking.query.filter_by(
+        student_id=current_user.id
+    ).order_by(
+        Booking.booking_date.asc()
+    ).all()
+
+    # Chart 1: Examination history by booking status.
+    status_labels = ["Booked", "Completed", "Cancelled"]
+
+    status_counts = [
+        sum(
+            1 for booking in student_bookings
+            if booking.status == status
+        )
+        for status in status_labels
+    ]
+
+    # Chart 2: Booking trends by examination.
+    booking_data = {}
+
+    for booking in student_bookings:
+        if booking.status == "Cancelled":
+            continue
+
+        title = (
+            booking.slot.examination.title
+            if booking.slot and booking.slot.examination
+            else "Unknown Examination"
+        )
+
+        booking_data[title] = (
+            booking_data.get(title, 0) + 1
+        )
+
+    booking_labels = list(booking_data.keys())
+    booking_counts = list(booking_data.values())
+
+    # Chart 3: Examination results.
+    # Include the slot date to distinguish repeated examination titles.
+    result_bookings = [
+        booking for booking in student_bookings
+        if booking.status == "Completed"
+        and booking.marks_obtained is not None
+    ]
+
+    result_labels = [
+        (
+            f"{booking.slot.examination.title} "
+            f"({booking.slot.slot_date})"
+            if booking.slot and booking.slot.examination
+            else f"Booking {booking.id}"
+        )
+        for booking in result_bookings
+    ]
+
+    result_marks = [
+        booking.marks_obtained
+        for booking in result_bookings
+    ]
+
     return render_template(
         "student_dashboard.html",
-        upcoming_examinations=upcoming_examinations
+        upcoming_examinations=upcoming_examinations,
+        status_labels=status_labels,
+        status_counts=status_counts,
+        booking_labels=booking_labels,
+        booking_counts=booking_counts,
+        result_labels=result_labels,
+        result_marks=result_marks
     )
-
 
 
 
@@ -219,27 +333,130 @@ def examiner_dashboard():
 
     from app.models import ExaminationSlot, Booking
 
+    # Get slots assigned to the logged-in examiner.
     assigned_slots = ExaminationSlot.query.filter_by(
         examiner_id=current_user.id
+    ).order_by(
+        ExaminationSlot.slot_date.asc(),
+        ExaminationSlot.start_time.asc()
     ).all()
 
     assigned_slot_ids = [slot.id for slot in assigned_slots]
 
     total_slots = len(assigned_slots)
 
+    # Count distinct examinations assigned to this examiner.
     total_examinations = len({
         slot.examination_id for slot in assigned_slots
     })
 
-    total_bookings = Booking.query.filter(
-        Booking.slot_id.in_(assigned_slot_ids)
-    ).count() if assigned_slot_ids else 0
+    # Initialize dashboard statistics.
+    total_bookings = 0
+    evaluated_count = 0
+    pending_evaluations = 0
+    completed_examinations = 0
 
-    pending_evaluations = Booking.query.filter(
-        Booking.slot_id.in_(assigned_slot_ids),
-        Booking.status == "Completed",
-        Booking.marks_obtained.is_(None)
-    ).count() if assigned_slot_ids else 0
+    # Store bookings for the assigned slots.
+    all_bookings = []
+
+    if assigned_slot_ids:
+        all_bookings = Booking.query.filter(
+            Booking.slot_id.in_(assigned_slot_ids)
+        ).all()
+
+        total_bookings = len(all_bookings)
+
+        # Completed bookings with marks are evaluated.
+        evaluated_count = sum(
+            1 for booking in all_bookings
+            if booking.status == "Completed"
+            and booking.marks_obtained is not None
+        )
+
+        # Completed bookings without marks are pending evaluation.
+        pending_evaluations = sum(
+            1 for booking in all_bookings
+            if booking.status == "Completed"
+            and booking.marks_obtained is None
+        )
+
+        # Count assigned examinations with at least one completed booking.
+        completed_examinations = len({
+            booking.slot.examination_id
+            for booking in all_bookings
+            if booking.status == "Completed"
+            and booking.slot is not None
+            and booking.slot.examination_id is not None
+        })
+
+    # Chart 1: Evaluation status.
+    evaluation_labels = ["Evaluated", "Pending"]
+    evaluation_counts = [
+        evaluated_count,
+        pending_evaluations
+    ]
+
+    # Chart 2: Unique participants per examination.
+    participant_data = {}
+
+    for slot in assigned_slots:
+        if not slot.examination:
+            continue
+
+        examination_id = slot.examination_id
+        examination_title = slot.examination.title
+
+        if examination_id not in participant_data:
+            participant_data[examination_id] = {
+                "title": examination_title,
+                "student_ids": set()
+            }
+
+    for booking in all_bookings:
+        if (
+            booking.slot
+            and booking.slot.examination
+            and booking.status != "Cancelled"
+        ):
+            examination_id = booking.slot.examination_id
+
+            if examination_id in participant_data:
+                participant_data[examination_id][
+                    "student_ids"
+                ].add(booking.student_id)
+
+    participant_labels = [
+        item["title"]
+        for item in participant_data.values()
+    ]
+
+    participant_counts = [
+        len(item["student_ids"])
+        for item in participant_data.values()
+    ]
+
+    # Chart 3: Bookings per assigned examination slot.
+    slot_labels = []
+    slot_booking_counts = []
+
+    bookings_by_slot = {}
+
+    for booking in all_bookings:
+        bookings_by_slot.setdefault(
+            booking.slot_id, 0
+        )
+
+        if booking.status != "Cancelled":
+            bookings_by_slot[booking.slot_id] += 1
+
+    for slot in assigned_slots:
+        slot_labels.append(
+            f"Slot {slot.id} - {slot.slot_date}"
+        )
+
+        slot_booking_counts.append(
+            bookings_by_slot.get(slot.id, 0)
+        )
 
     return render_template(
         "examiner_dashboard.html",
@@ -247,7 +464,15 @@ def examiner_dashboard():
         total_slots=total_slots,
         total_examinations=total_examinations,
         total_bookings=total_bookings,
-        pending_evaluations=pending_evaluations
+        pending_evaluations=pending_evaluations,
+        evaluated_count=evaluated_count,
+        completed_examinations=completed_examinations,
+        evaluation_labels=evaluation_labels,
+        evaluation_counts=evaluation_counts,
+        participant_labels=participant_labels,
+        participant_counts=participant_counts,
+        slot_labels=slot_labels,
+        slot_booking_counts=slot_booking_counts
     )
 
 
