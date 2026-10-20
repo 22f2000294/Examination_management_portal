@@ -1,5 +1,22 @@
 
-from flask import Blueprint, request, redirect, url_for, flash, render_template
+from flask import (
+    Blueprint,
+    request,
+    redirect,
+    url_for,
+    flash,
+    render_template,
+    jsonify
+)
+
+from app.models import (
+    User,
+    Examination,
+    ExaminationSlot,
+    Booking,
+    Course
+)
+
 from app.extensions import db
 from flask_login import (
     login_user,
@@ -9,7 +26,7 @@ from flask_login import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from app.models import User
+from app.models import User, Examination, ExaminationSlot, Booking
 
 
 auth_bp = Blueprint("auth", __name__)
@@ -1848,7 +1865,254 @@ def student_examination_schedule():
 
 
 
+# -------------------------------
+# API 1: Examination Management
+# -------------------------------
+
+# API 1: Examination Management
+@auth_bp.route("/api/examinations", methods=["GET", "POST"])
+def api_examinations():
+    from app.models import Examination, Course
+
+    # GET: Return examinations
+    if request.method == "GET":
+        examinations = Examination.query.all()
+
+        result = []
+        for exam in examinations:
+            result.append({
+                "id": exam.id,
+                "title": exam.title,
+                "description": exam.description,
+                "course_id": exam.course_id,
+                "course_name": (
+                    exam.course.course_name if exam.course else None
+                ),
+                "duration_minutes": exam.duration_minutes,
+                "total_marks": exam.total_marks,
+                "is_active": exam.is_active,
+                "booking_open": exam.booking_open
+            })
+
+        return jsonify({
+            "success": True,
+            "count": len(result),
+            "examinations": result
+        }), 200
+
+    # POST: Only Admin can create an examination
+    if not current_user.is_authenticated:
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+    if current_user.role != "Admin":
+        return jsonify({
+            "success": False,
+            "message": "Only Admin can create examinations."
+        }), 403
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "success": False,
+            "message": "A valid JSON object is required."
+        }), 400
+
+    required_fields = [
+        "title", "course_id", "duration_minutes", "total_marks"
+    ]
+
+    missing_fields = [
+        field for field in required_fields if field not in data
+    ]
+
+    if missing_fields:
+        return jsonify({
+            "success": False,
+            "message": "Required fields are missing.",
+            "missing_fields": missing_fields
+        }), 400
+
+    try:
+        course_id = int(data["course_id"])
+        duration = int(data["duration_minutes"])
+        total_marks = int(data["total_marks"])
+    except (TypeError, ValueError):
+        return jsonify({
+            "success": False,
+            "message": "Course ID, duration, and total marks must be integers."
+        }), 400
+
+    title = str(data["title"]).strip()
+
+    if not title or duration <= 0 or total_marks <= 0:
+        return jsonify({
+            "success": False,
+            "message": "Title must not be empty, and duration and total marks must be positive."
+        }), 400
+
+    course = db.session.get(Course, course_id)
+
+    if not course or not course.is_active:
+        return jsonify({
+            "success": False,
+            "message": "The selected course does not exist or is inactive."
+        }), 400
+
+    examination = Examination(
+        title=title,
+        description=data.get("description"),
+        course_id=course_id,
+        duration_minutes=duration,
+        total_marks=total_marks
+    )
+
+    db.session.add(examination)
+    db.session.commit()
+
+    return jsonify({
+        "success": True,
+        "message": "Examination created successfully.",
+        "examination": {
+            "id": examination.id,
+            "title": examination.title,
+            "course_id": examination.course_id,
+            "duration_minutes": examination.duration_minutes,
+            "total_marks": examination.total_marks
+        }
+    }), 201
 
 
 
+@auth_bp.route("/api/students", methods=["GET"])
+def api_students():
+    students = User.query.filter_by(role="Student").all()
 
+    result = []
+
+    for student in students:
+        result.append({
+            "id": student.id,
+            "name": student.name,
+            "email": student.email,
+            "is_active": student.is_active
+        })
+
+    return jsonify({
+        "success": True,
+        "count": len(result),
+        "students": result
+    }), 200
+
+
+
+@auth_bp.route("/api/examiners", methods=["GET"])
+def api_examiners():
+    examiners = User.query.filter_by(role="Examiner").all()
+
+    result = []
+
+    for examiner in examiners:
+        result.append({
+            "id": examiner.id,
+            "name": examiner.name,
+            "email": examiner.email,
+            "is_approved": examiner.is_approved,
+            "is_active": examiner.is_active
+        })
+
+    return jsonify({
+        "success": True,
+        "count": len(result),
+        "examiners": result
+    }), 200
+# API 4: Examination Slots
+@auth_bp.route("/api/slots", methods=["GET"])
+def api_slots():
+    slots = ExaminationSlot.query.all()
+
+    result = []
+
+    for slot in slots:
+        result.append({
+            "id": slot.id,
+            "examination_id": slot.examination_id,
+            "examination_title": (
+                slot.examination.title
+                if slot.examination else None
+            ),
+            "examiner_id": slot.examiner_id,
+            "examiner_name": (
+                slot.examiner.name
+                if slot.examiner else None
+            ),
+            "slot_date": slot.slot_date.isoformat(),
+            "start_time": slot.start_time.isoformat(),
+            "end_time": slot.end_time.isoformat(),
+            "capacity": slot.capacity,
+            "is_active": slot.is_active
+        })
+
+    return jsonify({
+        "success": True,
+        "count": len(result),
+        "slots": result
+    }), 200
+
+
+
+# API 5: Booking Management (GET)
+@auth_bp.route("/api/bookings", methods=["GET"])
+def api_bookings():
+    from app.models import Booking
+
+    # Only Admin can view all students' bookings
+    if not current_user.is_authenticated:
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+    if current_user.role != "Admin":
+        return jsonify({
+            "success": False,
+            "message": "Only Admin can view all bookings."
+        }), 403
+
+    bookings = Booking.query.all()
+    result = []
+
+    for booking in bookings:
+        result.append({
+            "id": booking.id,
+            "student_id": booking.student_id,
+            "student_name": (
+                booking.student.name if booking.student else None
+            ),
+            "slot_id": booking.slot_id,
+            "examination_title": (
+                booking.slot.examination.title
+                if booking.slot and booking.slot.examination
+                else None
+            ),
+            "slot_date": (
+                booking.slot.slot_date.isoformat()
+                if booking.slot else None
+            ),
+            "start_time": (
+                booking.slot.start_time.isoformat()
+                if booking.slot else None
+            ),
+            "status": booking.status,
+            "marks_obtained": booking.marks_obtained,
+            "feedback": booking.feedback
+        })
+
+    return jsonify({
+        "success": True,
+        "count": len(result),
+        "bookings": result
+    }), 200
