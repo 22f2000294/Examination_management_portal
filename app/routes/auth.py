@@ -1,4 +1,6 @@
-
+from flask import current_app
+from datetime import datetime
+from sqlalchemy.exc import SQLAlchemyError
 from flask import (
     Blueprint,
     request,
@@ -30,6 +32,7 @@ from app.models import User, Examination, ExaminationSlot, Booking
 
 
 auth_bp = Blueprint("auth", __name__)
+
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
     if current_user.is_authenticated:
@@ -41,20 +44,45 @@ def register():
         password = request.form.get("password", "")
         role = request.form.get("role", "")
 
+        # 1. Check required fields
         if not name or not email or not password:
             flash("All fields are required.")
             return redirect(url_for("auth.register"))
 
+        # 2. Validate name
+        if len(name) < 2 or not any(char.isalpha() for char in name):
+            flash("Name must contain at least 2 characters and a letter.")
+            return redirect(url_for("auth.register"))
+
+        # 3. Validate email format
+        if (
+            "@" not in email
+            or email.startswith("@")
+            or email.endswith("@")
+            or "." not in email.split("@")[-1]
+            or " " in email
+        ):
+            flash("Please enter a valid email address.")
+            return redirect(url_for("auth.register"))
+
+        # 4. Validate password length
+        if len(password) < 8:
+            flash("Password must be at least 8 characters long.")
+            return redirect(url_for("auth.register"))
+
+        # 5. Validate registration role
         if role not in ["Student", "Examiner"]:
             flash("Invalid registration role.")
             return redirect(url_for("auth.register"))
 
+        # 6. Check whether email already exists
         existing_user = User.query.filter_by(email=email).first()
 
         if existing_user:
             flash("An account with this email already exists.")
             return redirect(url_for("auth.register"))
 
+        # 7. Create user account
         user = User(
             name=name,
             email=email,
@@ -1462,6 +1490,16 @@ def student_bookings():
             return redirect(url_for("auth.student_bookings"))
 
         examination = slot.examination
+        from datetime import datetime
+
+        slot_start = datetime.combine(
+            slot.slot_date,
+            slot.start_time
+        )
+
+        if datetime.now() >= slot_start:
+            flash("You cannot book a slot that has already started.")
+            return redirect(url_for("auth.student_bookings"))
 
         if not examination.is_active:
             flash("This examination is not available.")
@@ -2091,15 +2129,42 @@ def student_examination_schedule():
 
 
 # -------------------------------
+
+# -------------------------------
 # API 1: Examination Management
 # -------------------------------
 
-# API 1: Examination Management
+from datetime import datetime
+from sqlalchemy.exc import SQLAlchemyError
+
+
+def api_admin_required():
+    """Return an API error response if the user is not an Admin."""
+    if not current_user.is_authenticated:
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+    if current_user.role != "Admin":
+        return jsonify({
+            "success": False,
+            "message": "Admin access required."
+        }), 403
+
+    return None
+
+
 @auth_bp.route("/api/examinations", methods=["GET", "POST"])
 def api_examinations():
     from app.models import Examination, Course
 
-    # GET: Return examinations
+    # Both reading and creating examinations require Admin access.
+    access_error = api_admin_required()
+    if access_error:
+        return access_error
+
+    # GET: Return examinations.
     if request.method == "GET":
         examinations = Examination.query.all()
 
@@ -2115,6 +2180,14 @@ def api_examinations():
                 ),
                 "duration_minutes": exam.duration_minutes,
                 "total_marks": exam.total_marks,
+                "start_datetime": (
+                    exam.start_datetime.isoformat()
+                    if exam.start_datetime else None
+                ),
+                "end_datetime": (
+                    exam.end_datetime.isoformat()
+                    if exam.end_datetime else None
+                ),
                 "is_active": exam.is_active,
                 "booking_open": exam.booking_open
             })
@@ -2125,19 +2198,7 @@ def api_examinations():
             "examinations": result
         }), 200
 
-    # POST: Only Admin can create an examination
-    if not current_user.is_authenticated:
-        return jsonify({
-            "success": False,
-            "message": "Authentication required."
-        }), 401
-
-    if current_user.role != "Admin":
-        return jsonify({
-            "success": False,
-            "message": "Only Admin can create examinations."
-        }), 403
-
+    # POST: Create an examination.
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
@@ -2147,11 +2208,15 @@ def api_examinations():
         }), 400
 
     required_fields = [
-        "title", "course_id", "duration_minutes", "total_marks"
+        "title",
+        "course_id",
+        "duration_minutes",
+        "total_marks"
     ]
 
     missing_fields = [
-        field for field in required_fields if field not in data
+        field for field in required_fields
+        if field not in data
     ]
 
     if missing_fields:
@@ -2161,42 +2226,152 @@ def api_examinations():
             "missing_fields": missing_fields
         }), 400
 
+    title = data.get("title")
+    if not isinstance(title, str) or not title.strip():
+        return jsonify({
+            "success": False,
+            "message": "Title must be a non-empty string."
+        }), 400
+
+    # Reject booleans and non-integer numeric values.
     try:
+        if isinstance(data["course_id"], bool):
+            raise ValueError
+
+        if isinstance(data["duration_minutes"], bool):
+            raise ValueError
+
+        if isinstance(data["total_marks"], bool):
+            raise ValueError
+
         course_id = int(data["course_id"])
         duration = int(data["duration_minutes"])
         total_marks = int(data["total_marks"])
+
+        if str(data["course_id"]).strip() != str(course_id):
+            raise ValueError
+
+        if str(data["duration_minutes"]).strip() != str(duration):
+            raise ValueError
+
+        if str(data["total_marks"]).strip() != str(total_marks):
+            raise ValueError
+
     except (TypeError, ValueError):
         return jsonify({
             "success": False,
-            "message": "Course ID, duration, and total marks must be integers."
+            "message": (
+                "Course ID, duration, and total marks "
+                "must be valid integers."
+            )
         }), 400
 
-    title = str(data["title"]).strip()
-
-    if not title or duration <= 0 or total_marks <= 0:
+    if course_id <= 0 or duration <= 0 or total_marks <= 0:
         return jsonify({
             "success": False,
-            "message": "Title must not be empty, and duration and total marks must be positive."
+            "message": (
+                "Course ID, duration, and total marks "
+                "must be positive."
+            )
         }), 400
+
+    # Parse optional examination dates.
+    start_value = data.get("start_datetime")
+    end_value = data.get("end_datetime")
+
+    start_datetime = None
+    end_datetime = None
+
+    # Both dates must be supplied together, or both omitted.
+    if (start_value is None) != (end_value is None):
+        return jsonify({
+            "success": False,
+            "message": (
+                "Provide both start_datetime and end_datetime, "
+                "or omit both."
+            )
+        }), 400
+
+    if start_value is not None:
+        if (
+            not isinstance(start_value, str)
+            or not isinstance(end_value, str)
+            or not start_value.strip()
+            or not end_value.strip()
+        ):
+            return jsonify({
+                "success": False,
+                "message": (
+                    "Start and end dates must be valid ISO "
+                    "datetime strings."
+                )
+            }), 400
+
+        try:
+            start_datetime = datetime.fromisoformat(start_value)
+            end_datetime = datetime.fromisoformat(end_value)
+        except ValueError:
+            return jsonify({
+                "success": False,
+                "message": (
+                    "Invalid datetime format. Use ISO format, "
+                    "for example 2026-11-01T09:00:00."
+                )
+            }), 400
+
+        # Avoid mixing timezone-aware and timezone-naive values.
+        if (
+            (start_datetime.tzinfo is None)
+            != (end_datetime.tzinfo is None)
+        ):
+            return jsonify({
+                "success": False,
+                "message": (
+                    "Start and end datetimes must use "
+                    "consistent timezone information."
+                )
+            }), 400
+
+        if end_datetime <= start_datetime:
+            return jsonify({
+                "success": False,
+                "message": (
+                    "End datetime must be after start datetime."
+                )
+            }), 400
 
     course = db.session.get(Course, course_id)
 
     if not course or not course.is_active:
         return jsonify({
             "success": False,
-            "message": "The selected course does not exist or is inactive."
+            "message": (
+                "The selected course does not exist or is inactive."
+            )
         }), 400
 
     examination = Examination(
-        title=title,
+        title=title.strip(),
         description=data.get("description"),
         course_id=course_id,
         duration_minutes=duration,
-        total_marks=total_marks
+        total_marks=total_marks,
+        start_datetime=start_datetime,
+        end_datetime=end_datetime
     )
 
-    db.session.add(examination)
-    db.session.commit()
+    try:
+        db.session.add(examination)
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception(
+            "API examination creation failed."
+        )
+        return jsonify({
+            "success": False,
+            "message": "Unable to create examination."
+        }), 500
 
     return jsonify({
         "success": True,
@@ -2206,25 +2381,40 @@ def api_examinations():
             "title": examination.title,
             "course_id": examination.course_id,
             "duration_minutes": examination.duration_minutes,
-            "total_marks": examination.total_marks
+            "total_marks": examination.total_marks,
+            "start_datetime": (
+                examination.start_datetime.isoformat()
+                if examination.start_datetime else None
+            ),
+            "end_datetime": (
+                examination.end_datetime.isoformat()
+                if examination.end_datetime else None
+            )
         }
     }), 201
 
 
+# -------------------------------
+# API 2: Student Listing
+# -------------------------------
 
 @auth_bp.route("/api/students", methods=["GET"])
 def api_students():
+    access_error = api_admin_required()
+    if access_error:
+        return access_error
+
     students = User.query.filter_by(role="Student").all()
 
-    result = []
-
-    for student in students:
-        result.append({
+    result = [
+        {
             "id": student.id,
             "name": student.name,
             "email": student.email,
             "is_active": student.is_active
-        })
+        }
+        for student in students
+    ]
 
     return jsonify({
         "success": True,
@@ -2233,30 +2423,46 @@ def api_students():
     }), 200
 
 
+# -------------------------------
+# API 3: Examiner Listing
+# -------------------------------
 
 @auth_bp.route("/api/examiners", methods=["GET"])
 def api_examiners():
+    access_error = api_admin_required()
+    if access_error:
+        return access_error
+
     examiners = User.query.filter_by(role="Examiner").all()
 
-    result = []
-
-    for examiner in examiners:
-        result.append({
+    result = [
+        {
             "id": examiner.id,
             "name": examiner.name,
             "email": examiner.email,
             "is_approved": examiner.is_approved,
             "is_active": examiner.is_active
-        })
+        }
+        for examiner in examiners
+    ]
 
     return jsonify({
         "success": True,
         "count": len(result),
         "examiners": result
     }), 200
-# API 4: Examination Slots
+
+
+# -------------------------------
+# API 4: Examination Slot Listing
+# -------------------------------
+
 @auth_bp.route("/api/slots", methods=["GET"])
 def api_slots():
+    access_error = api_admin_required()
+    if access_error:
+        return access_error
+
     slots = ExaminationSlot.query.all()
 
     result = []
@@ -2274,9 +2480,18 @@ def api_slots():
                 slot.examiner.name
                 if slot.examiner else None
             ),
-            "slot_date": slot.slot_date.isoformat(),
-            "start_time": slot.start_time.isoformat(),
-            "end_time": slot.end_time.isoformat(),
+            "slot_date": (
+                slot.slot_date.isoformat()
+                if slot.slot_date else None
+            ),
+            "start_time": (
+                slot.start_time.isoformat()
+                if slot.start_time else None
+            ),
+            "end_time": (
+                slot.end_time.isoformat()
+                if slot.end_time else None
+            ),
             "capacity": slot.capacity,
             "is_active": slot.is_active
         })
@@ -2288,24 +2503,17 @@ def api_slots():
     }), 200
 
 
+# -------------------------------
+# API 5: Booking Listing
+# -------------------------------
 
-# API 5: Booking Management (GET)
 @auth_bp.route("/api/bookings", methods=["GET"])
 def api_bookings():
     from app.models import Booking
 
-    # Only Admin can view all students' bookings
-    if not current_user.is_authenticated:
-        return jsonify({
-            "success": False,
-            "message": "Authentication required."
-        }), 401
-
-    if current_user.role != "Admin":
-        return jsonify({
-            "success": False,
-            "message": "Only Admin can view all bookings."
-        }), 403
+    access_error = api_admin_required()
+    if access_error:
+        return access_error
 
     bookings = Booking.query.all()
     result = []
@@ -2325,11 +2533,13 @@ def api_bookings():
             ),
             "slot_date": (
                 booking.slot.slot_date.isoformat()
-                if booking.slot else None
+                if booking.slot and booking.slot.slot_date
+                else None
             ),
             "start_time": (
                 booking.slot.start_time.isoformat()
-                if booking.slot else None
+                if booking.slot and booking.slot.start_time
+                else None
             ),
             "status": booking.status,
             "marks_obtained": booking.marks_obtained,
