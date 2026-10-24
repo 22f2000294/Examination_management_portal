@@ -644,13 +644,35 @@
     </main>
 </div>
 
+
+<div
+    id="chartData"
+    data-status-labels="{{ status_labels | tojson | forceescape }}"
+    data-status-counts="{{ status_counts | tojson | forceescape }}"
+    data-booking-labels="{{ booking_labels | tojson | forceescape }}"
+    data-booking-counts="{{ booking_counts | tojson | forceescape }}"
+    data-result-labels="{{ result_labels | tojson | forceescape }}"
+    data-result-marks="{{ result_marks | tojson | forceescape }}"
+    hidden>
+</div>
+
 <script>
     Chart.defaults.font.family = "'Segoe UI', Arial, sans-serif";
     Chart.defaults.color = "#64748b";
 
-    const statusLabels = {{ status_labels | tojson }};
-    const statusCounts = {{ status_counts | tojson }};
+    // Read chart data safely from the HTML element.
+    const chartData = document.getElementById("chartData");
 
+    const statusLabels = JSON.parse(chartData.dataset.statusLabels);
+    const statusCounts = JSON.parse(chartData.dataset.statusCounts);
+
+    const bookingLabels = JSON.parse(chartData.dataset.bookingLabels);
+    const bookingCounts = JSON.parse(chartData.dataset.bookingCounts);
+
+    const resultLabels = JSON.parse(chartData.dataset.resultLabels);
+    const resultMarks = JSON.parse(chartData.dataset.resultMarks);
+
+    // Chart 1: Examination History by Status
     new Chart(document.getElementById("historyChart"), {
         type: "doughnut",
         data: {
@@ -659,8 +681,12 @@
                 label: "Examinations",
                 data: statusCounts,
                 backgroundColor: [
-                    "#2788f5", "#19b58a", "#ff6482",
-                    "#8b72ed", "#ffad60", "#0eaaa9"
+                    "#2788f5",
+                    "#19b58a",
+                    "#ff6482",
+                    "#8b72ed",
+                    "#ffad60",
+                    "#0eaaa9"
                 ],
                 borderColor: "#ffffff",
                 borderWidth: 4,
@@ -674,15 +700,16 @@
             plugins: {
                 legend: {
                     position: "bottom",
-                    labels: { usePointStyle: true, padding: 16 }
+                    labels: {
+                        usePointStyle: true,
+                        padding: 16
+                    }
                 }
             }
         }
     });
 
-    const bookingLabels = {{ booking_labels | tojson }};
-    const bookingCounts = {{ booking_counts | tojson }};
-
+    // Chart 2: Bookings by Examination
     new Chart(document.getElementById("bookingChart"), {
         type: "bar",
         data: {
@@ -721,6 +748,7 @@
                         minRotation: 0,
                         callback: function(value) {
                             const label = this.getLabelForValue(value);
+
                             return label.length > 14
                                 ? label.substring(0, 14) + "..."
                                 : label;
@@ -739,9 +767,8 @@
             }
         }
     });
-    const resultLabels = {{ result_labels | tojson }};
-    const resultMarks = {{ result_marks | tojson }};
 
+    // Chart 3: My Examination Results
     new Chart(document.getElementById("resultsChart"), {
         type: "bar",
         data: {
@@ -790,7 +817,7 @@
                     }
                 }
             }
-        }            
+        }
     });
 </script>
 </body>
