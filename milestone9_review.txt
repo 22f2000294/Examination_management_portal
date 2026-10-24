@@ -1,0 +1,443 @@
+========== BOOKING VALIDATION ==========
+@auth_bp.route("/student/bookings", methods=["GET", "POST"])
+@login_required
+def student_bookings():
+    if current_user.role != "Student":
+        flash("Only students can book examination slots.")
+        return redirect(url_for("home"))
+
+    from datetime import datetime
+    from app.models import Booking, ExaminationSlot
+
+    # Handle slot booking
+    if request.method == "POST":
+        slot_id = request.form.get("slot_id", type=int)
+
+        slot = ExaminationSlot.query.filter_by(
+            id=slot_id,
+            is_active=True
+        ).first()
+
+        if not slot:
+            flash("Please select a valid active slot.")
+            return redirect(url_for("auth.student_bookings"))
+
+        examination = slot.examination
+
+        if not examination.is_active:
+            flash("This examination is not available.")
+            return redirect(url_for("auth.student_bookings"))
+
+        if not examination.booking_open:
+            flash(
+                "Student booking is currently closed "
+                "for this examination."
+            )
+            return redirect(url_for("auth.student_bookings"))
+
+        
+        
+        # Check whether a booking record already exists for this student and slot
+        existing_booking = Booking.query.filter_by(
+            student_id=current_user.id,
+            slot_id=slot.id
+        ).first()
+
+        if existing_booking:
+            # Block booking if the previous booking is still active
+            if existing_booking.status == "Booked":
+                flash("You have already booked this slot.")
+                return redirect(url_for("auth.student_bookings"))
+
+            # Allow a cancelled booking to be booked again
+            if existing_booking.status == "Cancelled":
+
+                booked_count = Booking.query.filter_by(
+                    slot_id=slot.id,
+                    status="Booked"
+                ).count()
+
+                if booked_count >= slot.capacity:
+                    flash("This slot is fully booked.")
+                    return redirect(url_for("auth.student_bookings"))
+
+                existing_booking.status = "Booked"
+                existing_booking.booking_date = datetime.now()
+                existing_booking.marks_obtained = None
+                existing_booking.feedback = None
+
+                db.session.commit()
+
+                flash("Examination slot booked successfully.")
+                return redirect(url_for("auth.student_bookings"))
+
+            # Do not allow rebooking a completed examination
+            flash("You cannot book this slot because it is already completed.")
+            return redirect(url_for("auth.student_bookings"))
+
+        # Check available capacity
+        booked_count = Booking.query.filter_by(
+            slot_id=slot.id,
+            status="Booked"
+        ).count()
+
+        if booked_count >= slot.capacity:
+            flash("This slot is fully booked.")
+            return redirect(url_for("auth.student_bookings"))
+
+        # Create a new booking if no previous record exists
+        booking = Booking(
+            student_id=current_user.id,
+            slot_id=slot.id,
+            status="Booked"
+        )
+
+        db.session.add(booking)
+        db.session.commit()
+
+        flash("Examination slot booked successfully.")
+        return redirect(url_for("auth.student_bookings"))
+
+    # Read search and filter values
+    search_query = request.args.get("search", "").strip().casefold()
+    course_filter = request.args.get("course", "").strip()
+
+    # Fetch active slots in chronological order
+    slots = ExaminationSlot.query.filter_by(
+        is_active=True
+    ).order_by(
+        ExaminationSlot.slot_date.asc(),
+        ExaminationSlot.start_time.asc()
+    ).all()
+
+    available_slots = []
+    course_options_dict = {}
+
+    # Filter each slot exactly once
+    for slot in slots:
+        examination = slot.examination
+
+        # Skip inactive examinations
+        if not examination.is_active:
+            continue
+
+        # Only show examinations open for booking
+        if not examination.booking_open:
+            continue
+
+        # Collect course options
+        if examination.course:
+            course_options_dict[examination.course_id] = (
+                examination.course.course_name
+            )
+
+        # Search by examination title
+        normalized_search = " ".join(search_query.split())
+        normalized_title = " ".join(
+            examination.title.casefold().split()
+        )
+
+        if normalized_search:
+            search_words = normalized_search.split()
+            title_words = normalized_title.split()
+
+            # Match individual words, including basic/basics
+            matches_search = all(
+                any(word in title_word for title_word in title_words)
+                for word in search_words
+            )
+
+            if not matches_search:
+                continue
+
+        # Filter by course
+        if (
+            course_filter
+            and str(examination.course_id) != course_filter
+        ):
+            continue
+
+        # Count active bookings for this slot
+        booked_count = Booking.query.filter_by(
+            slot_id=slot.id,
+            status="Booked"
+        ).count()
+
+        # Add the slot only once if seats are available
+        if booked_count < slot.capacity:
+            available_slots.append(slot)
+
+    # Prepare course dropdown options
+    course_options = [
+        {"id": course_id, "name": course_name}
+        for course_id, course_name in sorted(
+            course_options_dict.items(),
+            key=lambda item: item[1].casefold()
+        )
+    ]
+
+    # Fetch the current student's bookings
+    my_bookings = Booking.query.filter_by(
+        student_id=current_user.id
+
+========== EVALUATION VALIDATION ==========
+    ).all()
+
+    return render_template(
+        "examination_history.html",
+        examinations=examinations,
+        bookings=bookings
+    )
+
+
+
+@auth_bp.route("/student/examination-history")
+@login_required
+def student_examination_history():
+    from app.models import Booking
+
+    if current_user.role != "Student":
+        flash("Only students can view their examination history.")
+        return redirect(url_for("home"))
+
+    bookings = Booking.query.filter_by(
+        student_id=current_user.id
+    ).order_by(
+        Booking.booking_date.desc()
+    ).all()
+
+    return render_template(
+        "student_examination_history.html",
+        bookings=bookings
+    )
+
+
+
+
+@auth_bp.route(
+    "/admin/examinations/<int:examination_id>/toggle-setting/<string:setting>",
+    methods=["POST"]
+)
+@login_required
+def toggle_examination_setting(examination_id, setting):
+    if current_user.role != "Admin":
+        flash("You are not authorized to perform this action.")
+        return redirect(url_for("home"))
+
+    from app.models import Examination
+
+    examination = Examination.query.get_or_404(examination_id)
+
+    if setting == "slot_creation":
+        examination.slot_creation_open = (
+            not examination.slot_creation_open
+        )
+
+        if examination.slot_creation_open:
+            message = "Slot creation opened."
+        else:
+            message = "Slot creation closed."
+
+    elif setting == "booking":
+        examination.booking_open = not examination.booking_open
+
+        if examination.booking_open:
+            message = "Student booking opened."
+        else:
+            message = "Student booking closed."
+
+    else:
+        flash("Invalid setting.")
+        return redirect(url_for("auth.manage_examinations"))
+
+    db.session.commit()
+    flash(message)
+
+    return redirect(url_for("auth.manage_examinations"))
+
+
+@auth_bp.route(
+    "/examiner/bookings/<int:booking_id>/evaluate",
+    methods=["GET", "POST"]
+)
+@login_required
+def evaluate_booking(booking_id):
+    from app.models import Booking, BookingRubricScore
+
+    if current_user.role != "Examiner":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    if not current_user.is_approved:
+        flash("Your examiner account is awaiting approval.")
+        return redirect(url_for("auth.examiner_dashboard"))
+
+    booking = Booking.query.join(Booking.slot).filter(
+        Booking.id == booking_id,
+        Booking.slot.has(examiner_id=current_user.id)
+    ).first_or_404()
+
+    if booking.status == "Cancelled":
+        flash("Cancelled bookings cannot be evaluated.")
+        return redirect(
+            url_for(
+                "auth.examiner_slot_bookings",
+                slot_id=booking.slot_id
+            )
+        )
+
+    total_marks = booking.slot.examination.total_marks
+    rubrics = booking.slot.examination.rubrics
+    if not rubrics:
+        flash("No evaluation rubrics are configured for this examination.")
+        return redirect(
+            url_for(
+                "auth.examiner_slot_bookings",
+                slot_id=booking.slot_id
+            )
+        )
+
+    saved_scores = {
+        score.rubric_id: score
+        for score in booking.rubric_scores
+    }
+
+    if request.method == "POST":
+        feedback = request.form.get("feedback", "").strip()
+        rubric_marks = {}
+        rubric_total = 0
+
+        for rubric in rubrics:
+            field_name = f"rubric_{rubric.id}"
+            value = request.form.get(field_name, "").strip()
+
+            try:
+                marks = float(value)
+            except (ValueError, TypeError):
+                flash(
+                    f"Enter valid marks for: {rubric.criterion}."
+                )
+                return render_template(
+                    "evaluate_booking.html",
+                    booking=booking,
+                    total_marks=total_marks,
+                    rubrics=rubrics,
+                    saved_scores=saved_scores
+                )
+
+            if not 0 <= marks <= rubric.maximum_marks:
+                flash(
+                    f"Marks for {rubric.criterion} must be "
+                    f"between 0 and {rubric.maximum_marks}."
+                )
+                return render_template(
+                    "evaluate_booking.html",
+                    booking=booking,
+                    total_marks=total_marks,
+                    rubrics=rubrics,
+                    saved_scores=saved_scores
+                )
+
+            rubric_marks[rubric.id] = marks
+            rubric_total += marks
+
+        if rubric_total > total_marks:
+            flash(
+                f"Total rubric marks cannot exceed {total_marks}."
+            )
+            return render_template(
+                "evaluate_booking.html",
+                booking=booking,
+                total_marks=total_marks,
+                rubrics=rubrics,
+                saved_scores=saved_scores
+            )
+
+        for rubric in rubrics:
+            score = saved_scores.get(rubric.id)
+
+            if score is None:
+                score = BookingRubricScore(
+                    booking_id=booking.id,
+                    rubric_id=rubric.id
+                )
+
+========== FORM VALIDATION ==========
+html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Examination Portal</title>
+</head>
+<body>
+    <h1>Examination Management Portal</h1>
+    <h2>Register</h2>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+        <label for="name">Name:</label>
+        <input type="text" id="name" name="name" required>
+        <br><br>
+
+        <label for="email">Email:</label>
+        <input type="email" id="email" name="email" required>
+        <br><br>
+
+        <label for="password">Password:</label>
+        <input type="password" id="password" name="password" required>
+        <br><br>
+
+        <label for="role">Register as:</label>
+        <select id="role" name="role" required>
+            <option value="Student">Student</option>
+            <option value="Examiner">Examiner</option>
+        </select>
+        <br><br>
+
+        <button type="submit">Register</button>
+    </form>
+
+    <p>Already registered? <a href="{{ url_for('auth.login') }}">Login</a></p>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Examination Portal</title>
+</head>
+<body>
+    <h1>Examination Management Portal</h1>
+    <h2>Login</h2>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+        <label for="email">Email:</label>
+        <input type="email" id="email" name="email" required>
+        <br><br>
+
+        <label for="password">Password:</label>
+        <input type="password" id="password" name="password" required>
+        <br><br>
+
+        <button type="submit">Login</button>
+    </form>
+</body>
+</html>
+
+========== GIT STATUS ==========
+?? milestone9_review.txt

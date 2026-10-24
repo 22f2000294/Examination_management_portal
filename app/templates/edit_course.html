@@ -4,35 +4,198 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Course</title>
+    <title>Edit Course - ExamPortal</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-header p {
+            color: #64748b;
+        }
+
+        .edit-course-container {
+            max-width: 900px;
+            margin: 25px auto;
+        }
+
+        .course-card {
+            background: #ffffff;
+            border: 1px solid #dbeafe;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 8px 25px rgba(30, 64, 175, 0.06);
+        }
+
+        .course-card h2 {
+            margin-top: 0;
+            color: #153568;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #1e3a8a;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #cbdaf5;
+            border-radius: 9px;
+            background: #f8faff;
+            color: #172554;
+        }
+
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #2878ff;
+            box-shadow: 0 0 0 3px rgba(40, 120, 255, 0.12);
+        }
+
+        .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .btn-primary,
+        .btn-secondary {
+            display: inline-block;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 9px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1877ff, #6254ed);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+            color: #ffffff;
+        }
+
+        .btn-secondary {
+            background: #e8f0ff;
+            color: #1e40af;
+        }
+
+        .btn-secondary:hover {
+            background: #d7e5ff;
+        }
+
+        .page-message {
+            padding: 13px 16px;
+            margin-bottom: 12px;
+            border-radius: 9px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+        }
+
+        @media (max-width: 600px) {
+            .course-card {
+                padding: 20px;
+            }
+
+            .form-actions a,
+            .form-actions button {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Edit Course</h1>
+    <div class="edit-course-container">
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+        <header class="page-header">
+            <h1>Edit Course</h1>
+            <p>Update course information and maintain your course details.</p>
+        </header>
 
-    <form method="POST">
-        <label for="course_name">Course Name:</label>
-        <input type="text" id="course_name" name="course_name"
-               value="{{ course.course_name }}" required>
-        <br><br>
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="page-message">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
 
-        <label for="course_code">Course Code:</label>
-        <input type="text" id="course_code" name="course_code"
-               value="{{ course.course_code }}" required>
-        <br><br>
+        <section class="course-card">
+            <h2>Course Information</h2>
+            <p>Modify the fields below and save your changes.</p>
 
-        <label for="description">Description:</label>
-        <textarea id="description" name="description">{{ course.description or '' }}</textarea>
-        <br><br>
+            <form method="POST">
+                <div class="form-group">
+                    <label for="course_name">Course Name *</label>
+                    <input
+                        type="text"
+                        id="course_name"
+                        name="course_name"
+                        value="{{ course.course_name }}"
+                        maxlength="120"
+                        required
+                    >
+                </div>
 
-        <button type="submit">Update Course</button>
-    </form>
+                <div class="form-group">
+                    <label for="course_code">Course Code *</label>
+                    <input
+                        type="text"
+                        id="course_code"
+                        name="course_code"
+                        value="{{ course.course_code }}"
+                        maxlength="30"
+                        required
+                    >
+                </div>
 
-    <p><a href="{{ url_for('auth.manage_courses') }}">Back to Courses</a></p>
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea
+                        id="description"
+                        name="description"
+                        placeholder="Enter a short course description"
+                    >{{ course.description or '' }}</textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">
+                        Save Changes
+                    </button>
+
+                    <a href="{{ url_for('auth.manage_courses') }}"
+                       class="btn-secondary">
+                        Back to Courses
+                    </a>
+                </div>
+            </form>
+        </section>
+
+    </div>
 </body>
 </html>

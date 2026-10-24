@@ -4,45 +4,569 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Examiner Approvals</title>
+    <title>Examiner Approvals | ExamPortal</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        :root {
+            --navy: #102b55;
+            --blue: #1677f9;
+            --page: #f0f6ff;
+            --muted: #7183a3;
+            --border: #e1eaf6;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: var(--page);
+            color: #1b3159;
+        }
+
+        a { text-decoration: none; }
+
+        .layout { display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: 245px;
+            flex-shrink: 0;
+            padding: 26px 15px;
+            background: linear-gradient(180deg, #102b55, #0a1e3d);
+            color: white;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 5px 10px 30px;
+            color: white;
+            font-size: 21px;
+            font-weight: 800;
+        }
+
+        .brand-icon {
+            display: grid;
+            place-items: center;
+            width: 43px;
+            height: 43px;
+            flex-shrink: 0;
+            border-radius: 12px;
+            background: #1677f9;
+            font-size: 22px;
+        }
+
+        .brand small {
+            display: block;
+            margin-top: 3px;
+            color: #bdcce6;
+            font-size: 11px;
+            font-weight: 400;
+        }
+
+        .nav-label {
+            padding: 0 12px;
+            margin: 12px 0 10px;
+            color: #8fa6ca;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 12px;
+            margin: 5px 0;
+            border-radius: 10px;
+            color: #dbe8fb;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: linear-gradient(90deg, #1677f9, #398bff);
+            color: white;
+        }
+
+        .nav-icon { width: 24px; text-align: center; font-size: 17px; }
+
+        .main { flex: 1; min-width: 0; }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 18px 30px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .breadcrumb { color: var(--muted); font-size: 13px; }
+        .breadcrumb strong { color: var(--blue); }
+
+        .admin-chip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--navy);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .avatar {
+            display: grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #dbeafe;
+            color: #1d4ed8;
+            font-size: 17px;
+        }
+
+        .content { padding: 30px; }
+
+        .page-title {
+            margin: 0;
+            color: var(--navy);
+            font-size: clamp(25px, 3vw, 34px);
+            font-weight: 800;
+        }
+
+        .subtitle {
+            margin: 7px 0 24px;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .flash-message {
+            padding: 12px 16px;
+            margin-bottom: 17px;
+            border: 1px solid #a7f3d0;
+            border-radius: 10px;
+            background: #ecfdf5;
+            color: #047857;
+            font-size: 13px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .summary-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: white;
+            box-shadow: 0 5px 18px rgba(32, 69, 130, 0.05);
+        }
+
+        .summary-icon {
+            display: grid;
+            place-items: center;
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
+            border-radius: 13px;
+            background: var(--tint);
+            color: var(--accent);
+            font-size: 23px;
+        }
+
+        .summary-label { color: var(--muted); font-size: 11px; }
+        .summary-value {
+            margin: 5px 0;
+            color: var(--navy);
+            font-size: 25px;
+            font-weight: 800;
+        }
+
+        .summary-note { color: #8998b0; font-size: 10px; }
+
+        .blue { --accent: #1677f9; --tint: #e0edff; }
+        .orange { --accent: #e58a20; --tint: #fff0df; }
+        .green { --accent: #07966b; --tint: #d9fbe8; }
+
+        .table-card {
+            padding: 22px;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            background: white;
+            box-shadow: 0 5px 18px rgba(32, 69, 130, 0.05);
+        }
+
+        .table-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 17px;
+        }
+
+        .section-title {
+            margin: 0;
+            color: var(--navy);
+            font-size: 17px;
+            font-weight: 750;
+        }
+
+        .pending-badge {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            background: #fff0d8;
+            color: #a85b00;
+            font-size: 11px;
+            font-weight: 750;
+            white-space: nowrap;
+        }
+
+        .table-scroll { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            min-width: 570px;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 12px;
+        }
+
+        th {
+            padding: 14px 12px;
+            background: #e9f2ff;
+            color: #244879;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 16px 12px;
+            border-bottom: 1px solid #edf1f7;
+            color: #526580;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover { background: #f7faff; }
+
+        .examiner-name {
+            color: var(--navy);
+            font-weight: 750;
+        }
+
+        .examiner-email {
+            margin-top: 4px;
+            color: var(--muted);
+        }
+
+        .id-badge {
+            display: inline-block;
+            padding: 5px 8px;
+            border-radius: 7px;
+            background: #e8f0fc;
+            color: #28558f;
+            font-weight: 700;
+        }
+
+        .approve-button {
+            padding: 10px 15px;
+            border: 0;
+            border-radius: 9px;
+            background: linear-gradient(100deg, #07966b, #18b981);
+            color: white;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 750;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .approve-button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 14px rgba(7,150,107,0.2);
+        }
+
+        .empty-state {
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            display: grid;
+            place-items: center;
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 15px;
+            border-radius: 18px;
+            background: #dcfce7;
+            color: #07966b;
+            font-size: 30px;
+        }
+
+        .empty-state h3 {
+            margin: 0 0 8px;
+            color: var(--navy);
+            font-size: 18px;
+        }
+
+        .empty-state p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .bottom-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .button-link {
+            display: inline-block;
+            padding: 11px 16px;
+            border-radius: 9px;
+            background: #e8f0fc;
+            color: #28558f;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .button-primary {
+            background: linear-gradient(100deg, #1677f9, #5a59ed);
+            color: white;
+        }
+
+        .footer {
+            padding: 20px 30px;
+            color: #8998b0;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        @media (max-width: 1000px) {
+            .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 850px) {
+            .layout { display: block; }
+            .sidebar { width: 100%; padding: 12px; }
+            .brand { padding: 6px 10px 12px; }
+            .nav-label { display: none; }
+            .sidebar nav { display: flex; gap: 7px; overflow-x: auto; }
+            .nav-link { flex-shrink: 0; margin: 0; padding: 10px; }
+            .nav-link span:last-child { white-space: nowrap; }
+            .content { padding: 20px; }
+        }
+
+        @media (max-width: 520px) {
+            .summary-grid { grid-template-columns: 1fr; }
+            .content { padding: 14px; }
+            .topbar { padding: 14px; }
+            .table-card { padding: 14px; }
+            .table-heading { align-items: flex-start; flex-direction: column; }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Pending Examiner Approvals</h1>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">🎓</div>
+            <div>
+                ExamPortal
+                <small>Examination Management</small>
+            </div>
+        </div>
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+        <div class="nav-label">ADMINISTRATION</div>
+        <nav>
+            <a class="nav-link" href="{{ url_for('auth.admin_dashboard') }}">
+                <span class="nav-icon">▦</span><span>Dashboard</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_users') }}">
+                <span class="nav-icon">♙</span><span>Manage Users</span>
+            </a>
+            <a class="nav-link active" href="{{ url_for('auth.manage_examiners') }}">
+                <span class="nav-icon">✓</span><span>Approve Examiners</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_courses') }}">
+                <span class="nav-icon">▤</span><span>Manage Courses</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_examinations') }}">
+                <span class="nav-icon">▦</span><span>Examinations</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_slots') }}">
+                <span class="nav-icon">◷</span><span>Examination Slots</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_bookings') }}">
+                <span class="nav-icon">▣</span><span>Bookings</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.examination_history') }}">
+                <span class="nav-icon">◴</span><span>Exam History</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.logout') }}">
+                <span class="nav-icon">⇥</span><span>Logout</span>
+            </a>
+        </nav>
+    </aside>
 
-    {% if examiners %}
-        <table border="1" cellpadding="8">
-            <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Action</th>
-            </tr>
+    <main class="main">
+        <header class="topbar">
+            <div class="breadcrumb">
+                Home &nbsp;/&nbsp; Administration &nbsp;/&nbsp;
+                <strong>Examiner Approvals</strong>
+            </div>
 
-            {% for examiner in examiners %}
-                <tr>
-                    <td>{{ examiner.id }}</td>
-                    <td>{{ examiner.name }}</td>
-                    <td>{{ examiner.email }}</td>
-                    <td>
-                        <form method="POST"
-                              action="{{ url_for('auth.approve_examiner', user_id=examiner.id) }}">
-                            <button type="submit">Approve</button>
-                        </form>
-                    </td>
-                </tr>
-            {% endfor %}
-        </table>
-    {% else %}
-        <p>No pending examiners found.</p>
-    {% endif %}
+            <div class="admin-chip">
+                <div class="avatar">♙</div>
+                <div>
+                    {{ current_user.name }}
+                    <div style="color:#8090aa;font-size:11px;font-weight:400">
+                        Administrator
+                    </div>
+                </div>
+            </div>
+        </header>
 
-    <p><a href="{{ url_for('auth.admin_dashboard') }}">Back to Dashboard</a></p>
-    <p><a href="{{ url_for('auth.logout') }}">Logout</a></p>
+        <div class="content">
+            <h1 class="page-title">Examiner Approvals</h1>
+            <p class="subtitle">
+                Review pending examiner registrations and approve eligible accounts.
+            </p>
+
+            {% with messages = get_flashed_messages() %}
+                {% for message in messages %}
+                    <div class="flash-message" role="alert">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <section class="summary-grid">
+                <div class="summary-card blue">
+                    <div class="summary-icon">♙</div>
+                    <div>
+                        <div class="summary-label">Pending Examiners</div>
+                        <div class="summary-value">{{ examiners | length }}</div>
+                        <div class="summary-note">Awaiting administrator review</div>
+                    </div>
+                </div>
+
+                <div class="summary-card orange">
+                    <div class="summary-icon">◷</div>
+                    <div>
+                        <div class="summary-label">Approval Status</div>
+                        <div class="summary-value">
+                            {% if examiners %}Pending{% else %}Clear{% endif %}
+                        </div>
+                        <div class="summary-note">Current approval queue</div>
+                    </div>
+                </div>
+
+                <div class="summary-card green">
+                    <div class="summary-icon">✓</div>
+                    <div>
+                        <div class="summary-label">Next Action</div>
+                        <div class="summary-value">
+                            {% if examiners %}Review{% else %}Complete{% endif %}
+                        </div>
+                        <div class="summary-note">Examiner onboarding</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="table-card">
+                <div class="table-heading">
+                    <h2 class="section-title">Pending Examiner Applications</h2>
+                    <span class="pending-badge">
+                        {{ examiners | length }} pending
+                    </span>
+                </div>
+
+                {% if examiners %}
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Examiner ID</th>
+                                    <th>Examiner Details</th>
+                                    <th>Approval Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for examiner in examiners %}
+                                    <tr>
+                                        <td>
+                                            <span class="id-badge">#{{ examiner.id }}</span>
+                                        </td>
+
+                                        <td>
+                                            <div class="examiner-name">
+                                                {{ examiner.name }}
+                                            </div>
+                                            <div class="examiner-email">
+                                                {{ examiner.email }}
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            <span class="pending-badge">Pending Approval</span>
+                                        </td>
+
+                                        <td>
+                                            <form
+                                                method="POST"
+                                                action="{{ url_for('auth.approve_examiner', user_id=examiner.id) }}"
+                                                onsubmit="return confirm('Approve this examiner account?');"
+                                            >
+                                                <button class="approve-button" type="submit">
+                                                    ✓ Approve Examiner
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">✓</div>
+                        <h3>All caught up!</h3>
+                        <p>There are no pending examiner approvals right now.</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <div class="bottom-links">
+                <a class="button-link"
+                   href="{{ url_for('auth.admin_dashboard') }}">
+                    &larr; Back to Dashboard
+                </a>
+                <a class="button-link button-primary"
+                   href="{{ url_for('auth.logout') }}">
+                    Logout
+                </a>
+            </div>
+        </div>
+
+        <footer class="footer">
+            Examination Management Portal · Administration Workspace
+        </footer>
+    </main>
+</div>
 </body>
 </html>

@@ -4,56 +4,258 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Examination Slot</title>
+    <title>Edit Examination Slot - ExamPortal</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .edit-slot-container {
+            max-width: 950px;
+            margin: 25px auto;
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-header p,
+        .form-description {
+            color: #64748b;
+        }
+
+        .slot-card {
+            background: #ffffff;
+            border: 1px solid #dbeafe;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 8px 25px rgba(30, 64, 175, 0.06);
+        }
+
+        .slot-card h2 {
+            margin-top: 0;
+            color: #153568;
+        }
+
+        .exam-info {
+            padding: 18px 20px;
+            margin-bottom: 25px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #e8f1ff, #f0eaff);
+            border: 1px solid #d5e3ff;
+        }
+
+        .exam-info strong {
+            color: #1e40af;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .form-group {
+            min-width: 0;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #1e3a8a;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            max-width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #cbdaf5;
+            border-radius: 9px;
+            background: #f8faff;
+            color: #172554;
+            font: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #2878ff;
+            box-shadow: 0 0 0 3px rgba(40, 120, 255, 0.12);
+        }
+
+        .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .btn-primary,
+        .btn-secondary {
+            display: inline-block;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 9px;
+            font-weight: 600;
+            text-decoration: none;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1877ff, #6254ed);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+            color: #ffffff;
+        }
+
+        .btn-secondary {
+            background: #e8f0ff;
+            color: #1e40af;
+        }
+
+        .btn-secondary:hover {
+            background: #d7e5ff;
+        }
+
+        .page-message {
+            padding: 13px 16px;
+            margin-bottom: 12px;
+            border-radius: 9px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+        }
+
+        @media (max-width: 650px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .slot-card {
+                padding: 20px;
+            }
+
+            .form-actions a,
+            .form-actions button {
+                width: 100%;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Examination Management Portal</h1>
-    <h2>Edit Examination Slot</h2>
+    <main class="edit-slot-container">
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+        <header class="page-header">
+            <h1>Examination Management Portal</h1>
+            <h2>Edit Examination Slot</h2>
+            <p>Update the examiner, schedule, and participant capacity.</p>
+        </header>
 
-    <p><strong>Examination:</strong> {{ slot.examination.title }}</p>
-
-    <form method="POST">
-        <label for="examiner_id">Examiner:</label>
-        <select id="examiner_id" name="examiner_id" required>
-            {% for examiner in examiners %}
-                <option value="{{ examiner.id }}"
-                    {% if examiner.id == slot.examiner_id %}selected{% endif %}>
-                    {{ examiner.name }} ({{ examiner.email }})
-                </option>
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="page-message">
+                    {{ message }}
+                </div>
             {% endfor %}
-        </select>
-        <br><br>
+        {% endwith %}
 
-        <label for="slot_date">Slot Date:</label>
-        <input type="date" id="slot_date" name="slot_date"
-               value="{{ slot.slot_date }}" required>
-        <br><br>
+        <section class="slot-card">
+            <h2>Slot Information</h2>
+            <p class="form-description">
+                Review the examination details and update the required fields.
+            </p>
 
-        <label for="start_time">Start Time:</label>
-        <input type="time" id="start_time" name="start_time"
-               value="{{ slot.start_time.strftime('%H:%M') }}" required>
-        <br><br>
+            <div class="exam-info">
+                <strong>Examination</strong>
+                <p>{{ slot.examination.title }}</p>
+            </div>
 
-        <label for="end_time">End Time:</label>
-        <input type="time" id="end_time" name="end_time"
-               value="{{ slot.end_time.strftime('%H:%M') }}" required>
-        <br><br>
+            <form method="POST">
+                <div class="form-grid">
 
-        <label for="capacity">Capacity:</label>
-        <input type="number" id="capacity" name="capacity"
-               min="1" value="{{ slot.capacity }}" required>
-        <br><br>
+                    <div class="form-group">
+                        <label for="examiner_id">Examiner *</label>
+                        <select id="examiner_id" name="examiner_id" required>
+                            {% for examiner in examiners %}
+                                <option
+                                    value="{{ examiner.id }}"
+                                    {% if examiner.id == slot.examiner_id %}selected{% endif %}
+                                >
+                                    {{ examiner.name }} ({{ examiner.email }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
 
-        <button type="submit">Save Changes</button>
-    </form>
+                    <div class="form-group">
+                        <label for="slot_date">Slot Date *</label>
+                        <input
+                            type="date"
+                            id="slot_date"
+                            name="slot_date"
+                            value="{{ slot.slot_date }}"
+                            required
+                        >
+                    </div>
 
-    <br>
-    <a href="{{ url_for('auth.manage_slots') }}">Back to Manage Slots</a>
+                    <div class="form-group">
+                        <label for="start_time">Start Time *</label>
+                        <input
+                            type="time"
+                            id="start_time"
+                            name="start_time"
+                            value="{{ slot.start_time.strftime('%H:%M') }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="end_time">End Time *</label>
+                        <input
+                            type="time"
+                            id="end_time"
+                            name="end_time"
+                            value="{{ slot.end_time.strftime('%H:%M') }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="capacity">Participant Capacity *</label>
+                        <input
+                            type="number"
+                            id="capacity"
+                            name="capacity"
+                            min="1"
+                            value="{{ slot.capacity }}"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">
+                        Save Changes
+                    </button>
+
+                    <a
+                        href="{{ url_for('auth.manage_slots') }}"
+                        class="btn-secondary"
+                    >
+                        Back to Manage Slots
+                    </a>
+                </div>
+            </form>
+        </section>
+
+    </main>
 </body>
 </html>

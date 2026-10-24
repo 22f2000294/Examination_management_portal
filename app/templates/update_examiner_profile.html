@@ -4,40 +4,250 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Update Examiner Profile</title>
+    <title>Update Examiner Profile - ExamPortal</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .profile-container {
+            width: min(100% - 32px, 680px);
+            margin: 35px auto;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .page-header h1 {
+            margin-bottom: 8px;
+        }
+
+        .page-header p {
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .profile-card {
+            padding: 30px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 5px 20px rgba(15, 23, 42, 0.06);
+        }
+
+        .profile-card h2 {
+            margin-top: 0;
+            margin-bottom: 8px;
+            color: #1e293b;
+        }
+
+        .form-description {
+            margin-bottom: 25px;
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #334155;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #1e293b;
+            font-size: 15px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+        }
+
+        .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .save-button,
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            box-sizing: border-box;
+            padding: 11px 18px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .save-button {
+            border: none;
+            background: #4f46e5;
+            color: #ffffff;
+        }
+
+        .save-button:hover {
+            background: #4338ca;
+        }
+
+        .back-link {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+        }
+
+        .back-link:hover {
+            background: #f1f5f9;
+            text-decoration: none;
+        }
+
+        .save-button:focus-visible,
+        .back-link:focus-visible {
+            outline: 3px solid #a5b4fc;
+            outline-offset: 3px;
+        }
+
+        .flash-messages {
+            margin-bottom: 20px;
+        }
+
+        .flash-message {
+            margin-bottom: 10px;
+            padding: 12px 15px;
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 600px) {
+            .profile-container {
+                width: calc(100% - 24px);
+                margin: 22px auto;
+            }
+
+            .page-header h1 {
+                font-size: 1.6rem;
+            }
+
+            .profile-card {
+                padding: 22px 18px;
+            }
+
+            .form-actions {
+                flex-direction: column;
+            }
+
+            .save-button,
+            .back-link {
+                width: 100%;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Update Examiner Profile</h1>
+    <main class="profile-container">
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+        <header class="page-header">
+            <h1>Examination Management Portal</h1>
+            <p>Manage your examiner profile and professional details.</p>
+        </header>
 
-    <form method="POST">
-        <label for="department">Department:</label>
-        <input type="text" id="department" name="department"
-               value="{{ profile.department or '' }}">
-        <br><br>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash-messages"
+                     role="status"
+                     aria-live="polite">
+                    {% for message in messages %}
+                        <div class="flash-message">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
 
-        <label for="qualification">Qualification:</label>
-        <input type="text" id="qualification" name="qualification"
-               value="{{ profile.qualification or '' }}">
-        <br><br>
+        <section class="profile-card card">
+            <h2>Update Examiner Profile</h2>
 
-        <label for="specialization">Specialization:</label>
-        <input type="text" id="specialization" name="specialization"
-               value="{{ profile.specialization or '' }}">
-        <br><br>
+            <p class="form-description">
+                Update your department, qualification, and
+                specialization using the form below.
+            </p>
 
-        <button type="submit">Save Profile</button>
-    </form>
+            <form method="POST">
 
-    <p>
-        <a href="{{ url_for('auth.examiner_dashboard') }}">
-            Back to Examiner Dashboard
-        </a>
-    </p>
+                <div class="form-group">
+                    <label for="department">Department</label>
+                    <input
+                        type="text"
+                        id="department"
+                        name="department"
+                        value="{{ profile.department or '' }}"
+                        placeholder="Enter your department"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="qualification">Qualification</label>
+                    <input
+                        type="text"
+                        id="qualification"
+                        name="qualification"
+                        value="{{ profile.qualification or '' }}"
+                        placeholder="Enter your qualification"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="specialization">Specialization</label>
+                    <input
+                        type="text"
+                        id="specialization"
+                        name="specialization"
+                        value="{{ profile.specialization or '' }}"
+                        placeholder="Enter your specialization"
+                    >
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="save-button">
+                        Save Profile
+                    </button>
+
+                    <a href="{{ url_for('auth.examiner_dashboard') }}"
+                       class="back-link">
+                        Back to Examiner Dashboard
+                    </a>
+                </div>
+
+            </form>
+        </section>
+
+    </main>
 </body>
 </html>

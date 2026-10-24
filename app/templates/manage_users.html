@@ -4,103 +4,574 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manage Users</title>
+    <title>Manage Users - ExamPortal</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #f0f5ff;
+            color: #15315b;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        a { text-decoration: none; }
+
+        .app-layout { display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: 260px;
+            min-width: 260px;
+            padding: 25px 16px;
+            background: linear-gradient(180deg, #10294f, #0b203e);
+            color: white;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 8px 35px;
+        }
+
+        .brand-icon {
+            width: 46px;
+            height: 46px;
+            display: grid;
+            place-items: center;
+            border-radius: 13px;
+            background: #287cf5;
+            font-size: 23px;
+        }
+
+        .brand-name { font-size: 20px; font-weight: 800; }
+        .brand-subtitle { font-size: 11px; color: #c9d8f4; }
+
+        .menu-heading {
+            margin: 0 0 12px;
+            padding: 0 12px;
+            color: #9eb7df;
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+        }
+
+        .nav-link {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            padding: 13px 14px;
+            margin-bottom: 5px;
+            border-radius: 10px;
+            color: #e4edff;
+            font-size: 13px;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: white;
+            background: linear-gradient(100deg, #2181ff, #3980f6);
+        }
+
+        .nav-icon { width: 18px; text-align: center; }
+
+        .main-area { flex: 1; min-width: 0; }
+
+        .topbar {
+            min-height: 68px;
+            padding: 14px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            background: white;
+            border-bottom: 1px solid #dce7f8;
+        }
+
+        .breadcrumbs { font-size: 12px; color: #7184a5; }
+        .breadcrumbs a { color: #287cf5; }
+
+        .profile { display: flex; align-items: center; gap: 10px; }
+        .profile-icon {
+            width: 40px;
+            height: 40px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: #dfebff;
+            color: #287cf5;
+        }
+
+        .profile-name { font-size: 12px; font-weight: bold; }
+        .profile-role { font-size: 10px; color: #7184a5; }
+
+        .content { padding: 30px; }
+
+        .page-title {
+            margin: 0;
+            font-size: clamp(26px, 3vw, 35px);
+            color: #102b53;
+            font-weight: 800;
+        }
+
+        .page-description {
+            margin: 7px 0 24px;
+            font-size: 13px;
+            color: #7184a5;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 22px 20px;
+            background: white;
+            border: 1px solid #dce7f8;
+            border-radius: 15px;
+            box-shadow: 0 5px 18px rgba(24, 59, 105, .04);
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            min-width: 48px;
+            display: grid;
+            place-items: center;
+            border-radius: 13px;
+            font-size: 22px;
+        }
+
+        .blue { background: #e1edff; color: #287cf5; }
+        .green { background: #d9fae9; color: #10a878; }
+        .purple { background: #efe5ff; color: #8057f5; }
+
+        .stat-label { font-size: 11px; color: #7184a5; }
+        .stat-value { font-size: 25px; font-weight: 800; margin: 2px 0; }
+        .stat-note { font-size: 10px; color: #7184a5; }
+
+        .panel {
+            padding: 25px;
+            margin-bottom: 22px;
+            background: white;
+            border: 1px solid #dce7f8;
+            border-radius: 16px;
+            box-shadow: 0 6px 22px rgba(24, 59, 105, .04);
+        }
+
+        .panel h2 { margin: 0 0 7px; font-size: 18px; }
+
+        .panel-description {
+            margin: 0 0 20px;
+            font-size: 12px;
+            color: #7184a5;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .search-row {
+            display: flex;
+            align-items: end;
+            gap: 12px;
+        }
+
+        .search-field { flex: 1; min-width: 0; }
+
+        input {
+            width: 100%;
+            padding: 12px 14px;
+            margin: 0;
+            border: 1px solid #d7e3f6;
+            border-radius: 10px;
+            background: #f8faff;
+            color: #15315b;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #287cf5;
+            box-shadow: 0 0 0 3px rgba(40, 124, 245, .12);
+        }
+
+        .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 17px;
+            border: none;
+            border-radius: 9px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .button-primary {
+            background: linear-gradient(100deg, #2181ff, #6552ed);
+            color: white;
+        }
+
+        .button-light { background: #eaf1ff; color: #31527e; }
+
+        .button-danger {
+            background: #fff0f2;
+            color: #c72e48;
+            border: 1px solid #ffd9df;
+        }
+
+        .button-success {
+            background: #d9fae9;
+            color: #087b51;
+            border: 1px solid #b8f0d2;
+        }
+
+        .table-wrapper { width: 100%; overflow-x: auto; }
+
+        table {
+            width: 100%;
+            min-width: 760px;
+            border-collapse: separate;
+            border-spacing: 0;
+            background: white;
+        }
+
+        th {
+            padding: 14px 13px;
+            background: #eaf1ff;
+            color: #244a7d;
+            text-align: left;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        th:first-child { border-radius: 9px 0 0 9px; }
+        th:last-child { border-radius: 0 9px 9px 0; }
+
+        td {
+            padding: 14px 13px;
+            border-bottom: 1px solid #e8eef8;
+            font-size: 12px;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover { background: #f8faff; }
+
+        .user-name { font-weight: bold; }
+        .user-email { color: #7184a5; font-size: 11px; }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 25px;
+            font-size: 10px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .role-admin { background: #efe5ff; color: #7541c8; }
+        .role-examiner { background: #e1edff; color: #205fc5; }
+        .role-student { background: #e0f7f1; color: #087b65; }
+        .approved { background: #d9fae9; color: #087b51; }
+        .pending { background: #fff0d8; color: #a95a06; }
+        .active { background: #d9fae9; color: #087b51; }
+        .inactive { background: #ffe4e8; color: #b4233e; }
+
+        .empty-state {
+            text-align: center;
+            padding: 35px 15px;
+            color: #7184a5;
+        }
+
+        .empty-icon { font-size: 35px; margin-bottom: 8px; }
+
+        .bottom-actions { margin: 10px 0 25px; }
+
+        @media (max-width: 1050px) {
+            .sidebar { width: 220px; min-width: 220px; }
+            .content { padding: 22px; }
+            .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 700px) {
+            .app-layout { display: block; }
+            .sidebar { width: 100%; min-width: 0; padding: 15px; }
+            .brand { padding-bottom: 16px; }
+            .sidebar nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+            .nav-link { margin: 0; padding: 10px; font-size: 11px; }
+            .topbar { padding: 13px 16px; }
+            .content { padding: 18px 13px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .panel { padding: 18px 14px; }
+            .search-row { align-items: stretch; flex-direction: column; }
+            .search-row .button { width: 100%; }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Manage Users</h1>
+<div class="app-layout">
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">🎓</div>
+            <div>
+                <div class="brand-name">ExamPortal</div>
+                <div class="brand-subtitle">Examination Management</div>
+            </div>
+        </div>
 
-    <form method="GET" action="{{ url_for('auth.manage_users') }}">
-        <label for="search">Search by user ID, name, email, or role:</label>
+        <div class="menu-heading">ADMINISTRATION</div>
 
-        <input
-            type="text"
-            id="search"
-            name="search"
-            value="{{ search_query }}"
-            placeholder="Enter name, email, or role"
-        >
+        <nav>
+            <a class="nav-link" href="{{ url_for('auth.admin_dashboard') }}">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
 
-        <button type="submit">Search</button>
-        <a href="{{ url_for('auth.manage_users') }}">Clear Search</a>
-    </form>
+            <a class="nav-link active" href="{{ url_for('auth.manage_users') }}">
+                <span class="nav-icon">♟</span> Manage Users
+            </a>
 
-    <br>
+            <a class="nav-link" href="{{ url_for('auth.manage_examiners') }}">
+                <span class="nav-icon">✓</span> Approve Examiners
+            </a>
 
-    <table border="1" cellpadding="8">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Approved</th>
-                <th>Status</th>
-                <th>Action</th>
-            </tr>
-        </thead>
+            <a class="nav-link" href="{{ url_for('auth.manage_courses') }}">
+                <span class="nav-icon">▤</span> Manage Courses
+            </a>
 
-        <tbody>
-            {% for user in users %}
-            <tr>
-                <td>{{ user.id }}</td>
-                <td>{{ user.name }}</td>
-                <td>{{ user.email }}</td>
-                <td>{{ user.role }}</td>
-                <td>{{ "Yes" if user.is_approved else "No" }}</td>
+            <a class="nav-link" href="{{ url_for('auth.manage_examinations') }}">
+                <span class="nav-icon">▦</span> Examinations
+            </a>
 
-                <td>
-                    {{ "Active" if user.is_active else "Inactive" }}
-                </td>
+            <a class="nav-link" href="{{ url_for('auth.manage_slots') }}">
+                <span class="nav-icon">◷</span> Examination Slots
+            </a>
 
-                <td>
-                    {% if user.role == "Admin" %}
-                        Protected
-                    {% elif user.is_active %}
-                        <form
-                            method="POST"
-                            action="{{ url_for(
-                                'auth.deactivate_user',
-                                user_id=user.id
-                            ) }}"
-                            style="display: inline;"
-                            onsubmit="return confirm('Deactivate this user?');"
-                        >
-                            <button type="submit">Deactivate</button>
-                        </form>
-                    {% else %}
-                        <form
-                            method="POST"
-                            action="{{ url_for(
-                                'auth.reactivate_user',
-                                user_id=user.id
-                            ) }}"
-                            style="display: inline;"
-                        >
-                            <button type="submit">Reactivate</button>
-                        </form>
-                    {% endif %}
-                </td>
-            </tr>
-            {% else %}
-            <tr>
-                <td colspan="7">No users found.</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            <a class="nav-link" href="{{ url_for('auth.manage_bookings') }}">
+                <span class="nav-icon">▣</span> Bookings
+            </a>
 
-    <p>
-        <a href="{{ url_for('auth.admin_dashboard') }}">Back to Dashboard</a>
-    </p>
+            <a class="nav-link" href="{{ url_for('auth.examination_history') }}">
+                <span class="nav-icon">◴</span> Exam History
+            </a>
 
-    <p>
-        <a href="{{ url_for('auth.logout') }}">Logout</a>
-    </p>
+            <a class="nav-link" href="{{ url_for('auth.logout') }}">
+                <span class="nav-icon">⇥</span> Logout
+            </a>
+        </nav>
+    </aside>
+
+    <main class="main-area">
+
+        <header class="topbar">
+            <div class="breadcrumbs">
+                <a href="{{ url_for('auth.admin_dashboard') }}">Home</a>
+                &nbsp;/&nbsp; Administration
+                &nbsp;/&nbsp; <strong>Manage Users</strong>
+            </div>
+
+            <div class="profile">
+                <div class="profile-icon">♟</div>
+                <div>
+                    <div class="profile-name">{{ current_user.name }}</div>
+                    <div class="profile-role">Administrator</div>
+                </div>
+            </div>
+        </header>
+
+        <section class="content">
+
+            <h1 class="page-title">Manage Users</h1>
+            <p class="page-description">
+                Search user accounts, review roles and manage account access.
+            </p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="panel">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue">♟</div>
+                    <div>
+                        <div class="stat-label">User Directory</div>
+                        <div class="stat-value">{{ users | length }}</div>
+                        <div class="stat-note">Users matching the current search</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon green">✓</div>
+                    <div>
+                        <div class="stat-label">Active Accounts</div>
+                        <div class="stat-value">{{ users | selectattr('is_active') | list | length }}</div>
+                        <div class="stat-note">Active users in this list</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon purple">⌕</div>
+                    <div>
+                        <div class="stat-label">Current Search</div>
+                        <div class="stat-value">
+                            {{ "Filtered" if search_query else "All Users" }}
+                        </div>
+                        <div class="stat-note">Search by ID, name, email or role</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Search Users</h2>
+                <p class="panel-description">
+                    Search by user ID, name, email address, or role.
+                </p>
+
+                <form method="GET" action="{{ url_for('auth.manage_users') }}">
+                    <div class="search-row">
+                        <div class="search-field">
+                            <label for="search">User ID, Name, Email, or Role</label>
+                            <input type="text"
+                                   id="search"
+                                   name="search"
+                                   value="{{ search_query }}"
+                                   placeholder="Enter name, email, or role">
+                        </div>
+
+                        <button class="button button-primary" type="submit">
+                            Search Users
+                        </button>
+
+                        <a class="button button-light"
+                           href="{{ url_for('auth.manage_users') }}">
+                            Clear Search
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel">
+                <h2>Registered Users</h2>
+                <p class="panel-description">
+                    Review user details, approval status, and account access.
+                </p>
+
+                {% if users %}
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>User</th>
+                                    <th>Role</th>
+                                    <th>Approval</th>
+                                    <th>Account Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for user in users %}
+                                    <tr>
+                                        <td>#{{ user.id }}</td>
+
+                                        <td>
+                                            <div class="user-name">{{ user.name }}</div>
+                                            <div class="user-email">{{ user.email }}</div>
+                                        </td>
+
+                                        <td>
+                                            {% if user.role == "Admin" %}
+                                                <span class="badge role-admin">Admin</span>
+                                            {% elif user.role == "Examiner" %}
+                                                <span class="badge role-examiner">Examiner</span>
+                                            {% else %}
+                                                <span class="badge role-student">Student</span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td>
+                                            {% if user.is_approved %}
+                                                <span class="badge approved">Approved</span>
+                                            {% else %}
+                                                <span class="badge pending">Pending</span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td>
+                                            {% if user.is_active %}
+                                                <span class="badge active">Active</span>
+                                            {% else %}
+                                                <span class="badge inactive">Inactive</span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td>
+                                            {% if user.role == "Admin" %}
+                                                <span class="badge role-admin">Protected</span>
+                                            {% elif user.is_active %}
+                                                <form method="POST"
+                                                      action="{{ url_for('auth.deactivate_user', user_id=user.id) }}"
+                                                      onsubmit="return confirm('Deactivate this user?');">
+                                                    <button class="button button-danger"
+                                                            type="submit">
+                                                        Deactivate
+                                                    </button>
+                                                </form>
+                                            {% else %}
+                                                <form method="POST"
+                                                      action="{{ url_for('auth.reactivate_user', user_id=user.id) }}">
+                                                    <button class="button button-success"
+                                                            type="submit">
+                                                        Reactivate
+                                                    </button>
+                                                </form>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">♟</div>
+                        <h3>No Users Found</h3>
+                        <p>Try another search term or clear the search.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="bottom-actions">
+                <a class="button button-light"
+                   href="{{ url_for('auth.admin_dashboard') }}">
+                    ← Back to Dashboard
+                </a>
+            </div>
+
+        </section>
+    </main>
+</div>
 </body>
 </html>

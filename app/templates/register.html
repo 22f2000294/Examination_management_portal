@@ -4,73 +4,326 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - Examination Portal</title>
-    <link rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css') }}">
+    <title>Register | ExamPortal</title>
+
+    <style>
+        :root {
+            --navy: #102b55;
+            --blue: #1677f9;
+            --purple: #5a59ed;
+            --text: #1b3159;
+            --muted: #7183a3;
+            --border: #dce6f4;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at 10% 15%, #dceaff, transparent 35%),
+                radial-gradient(circle at 90% 85%, #e7e0ff, transparent 35%),
+                #f1f6ff;
+        }
+
+        .register-layout {
+            display: grid;
+            grid-template-columns: 0.9fr 1.1fr;
+            width: 100%;
+            max-width: 980px;
+            overflow: hidden;
+            border: 1px solid #e0e9f6;
+            border-radius: 24px;
+            background: white;
+            box-shadow: 0 24px 70px rgba(16, 43, 85, 0.13);
+        }
+
+        .welcome-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 45px;
+            color: white;
+            background: linear-gradient(145deg, #102b55, #174b91 65%, #1677f9);
+        }
+
+        .brand-icon {
+            display: grid;
+            place-items: center;
+            width: 62px;
+            height: 62px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 18px;
+            background: rgba(255,255,255,0.13);
+            font-size: 31px;
+        }
+
+        .brand-name {
+            margin: 0;
+            color: white;
+            font-size: clamp(25px, 3vw, 34px);
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .brand-description {
+            margin-top: 15px;
+            color: #d7e6ff;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .welcome-footer {
+            margin-top: 40px;
+            color: #c1d7fb;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .form-panel { padding: 40px 45px; }
+
+        .eyebrow {
+            margin-bottom: 9px;
+            color: var(--blue);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 2px;
+        }
+
+        h2 {
+            margin: 0;
+            color: var(--navy);
+            font-size: 30px;
+        }
+
+        .subtitle {
+            margin: 10px 0 24px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .flash-message {
+            padding: 12px 14px;
+            margin-bottom: 16px;
+            border: 1px solid #fecaca;
+            border-radius: 10px;
+            background: #fff1f2;
+            color: #be123c;
+            font-size: 13px;
+        }
+
+        .form-group { margin-bottom: 16px; }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            color: #34496a;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        input, select {
+            width: 100%;
+            min-width: 0;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            outline: none;
+            background: #f9fbff;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 13px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 4px rgba(22,119,249,0.12);
+            background: white;
+        }
+
+        .field-help {
+            display: block;
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .register-button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 5px;
+            border: 0;
+            border-radius: 10px;
+            background: linear-gradient(100deg, #1677f9, var(--purple));
+            color: white;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 750;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .register-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(22,119,249,0.25);
+        }
+
+        .login-text {
+            margin-top: 22px;
+            color: var(--muted);
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .login-text a {
+            color: var(--blue);
+            font-weight: 750;
+            text-decoration: none;
+        }
+
+        .login-text a:hover { text-decoration: underline; }
+
+        @media (max-width: 700px) {
+            body { padding: 15px; }
+
+            .register-layout {
+                grid-template-columns: 1fr;
+                max-width: 460px;
+                border-radius: 18px;
+            }
+
+            .welcome-panel { padding: 25px; }
+
+            .brand-icon {
+                width: 48px;
+                height: 48px;
+                margin-bottom: 14px;
+                border-radius: 13px;
+                font-size: 25px;
+            }
+
+            .brand-name { font-size: 25px; }
+            .brand-description { margin-top: 8px; }
+            .welcome-footer { margin-top: 16px; }
+
+            .form-panel { padding: 28px 25px; }
+            h2 { font-size: 27px; }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Examination Management Portal</h1>
-    <h2>Register</h2>
+    <main class="register-layout">
+        <section class="welcome-panel">
+            <div class="brand-icon">🎓</div>
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+            <h1 class="brand-name">ExamPortal</h1>
 
-    <form method="POST" action="{{ url_for('auth.register') }}">
-        <!-- Name validation -->
-        <label for="name">Name:</label>
-        <input
-            type="text"
-            id="name"
-            name="name"
-            minlength="2"
-            maxlength="100"
-            pattern=".*[A-Za-z].*"
-            title="Enter at least 2 characters and include at least one letter."
-            required
-        >
-        <br><br>
+            <div class="brand-description">
+                Examination Management Portal
+                <br><br>
+                Create your account to access examinations,
+                manage bookings, and view your examination records.
+            </div>
 
-        <!-- Email validation -->
-        <label for="email">Email:</label>
-        <input
-            type="email"
-            id="email"
-            name="email"
-            maxlength="120"
-            required
-        >
-        <br><br>
+            <div class="welcome-footer">
+                A centralized platform for students, examiners,
+                and administrators.
+            </div>
+        </section>
 
-        <!-- Password validation -->
-        <label for="password">Password:</label>
-        <input
-            type="password"
-            id="password"
-            name="password"
-            minlength="8"
-            maxlength="128"
-            autocomplete="new-password"
-            required
-        >
-        <br><br>
+        <section class="form-panel">
+            <div class="eyebrow">GET STARTED</div>
+            <h2>Create Account</h2>
 
-        <!-- Role selection -->
-        <label for="role">Register as:</label>
-        <select id="role" name="role" required>
-            <option value="Student" selected>Student</option>
-            <option value="Examiner">Examiner</option>
-        </select>
-        <br><br>
+            <p class="subtitle">
+                Fill in your details to register for ExamPortal.
+            </p>
 
-        <button type="submit">Register</button>
-    </form>
+            {% with messages = get_flashed_messages() %}
+                {% for message in messages %}
+                    <div class="flash-message" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
 
-    <p>
-        Already registered?
-        <a href="{{ url_for('auth.login') }}">Login</a>
-    </p>
+            <form method="POST" action="{{ url_for('auth.register') }}">
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        minlength="2"
+                        maxlength="100"
+                        pattern=".*[A-Za-z].*"
+                        title="Enter at least 2 characters and include at least one letter."
+                        placeholder="Enter your full name"
+                        autocomplete="name"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        maxlength="120"
+                        placeholder="Enter your email address"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        minlength="8"
+                        maxlength="128"
+                        autocomplete="new-password"
+                        placeholder="Create a password"
+                        aria-describedby="password-help"
+                        required
+                    >
+                    <small class="field-help" id="password-help">
+                        Password must contain at least 8 characters.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="role">Register As</label>
+                    <select id="role" name="role" required>
+                        <option value="Student" selected>Student</option>
+                        <option value="Examiner">Examiner</option>
+                    </select>
+                </div>
+
+                <button class="register-button" type="submit">
+                    Create Account &rarr;
+                </button>
+            </form>
+
+            <div class="login-text">
+                Already registered?
+                <a href="{{ url_for('auth.login') }}">Sign in</a>
+            </div>
+        </section>
+    </main>
 </body>
 </html>

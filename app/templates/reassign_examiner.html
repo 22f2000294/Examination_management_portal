@@ -4,62 +4,203 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reassign Examiner</title>
+    <title>Reassign Examiner - ExamPortal</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .page-container {
+            max-width: 1000px;
+            margin: 30px auto;
+        }
+
+        .page-header {
+            margin-bottom: 24px;
+        }
+
+        .page-header p,
+        .section-description {
+            color: #64748b;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin: 20px 0;
+        }
+
+        .detail-item {
+            padding: 16px;
+            background: #f8faff;
+            border: 1px solid #dbeafe;
+            border-radius: 10px;
+            overflow-wrap: anywhere;
+        }
+
+        .detail-item strong {
+            display: block;
+            margin-bottom: 6px;
+            color: #1e3a8a;
+        }
+
+        .section-card {
+            padding: 24px;
+            margin-bottom: 24px;
+            background: #fff;
+            border: 1px solid #dbeafe;
+            border-radius: 16px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+        }
+
+        .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .back-link {
+            display: inline-block;
+            padding: 10px 16px;
+            background: #eaf1ff;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .message {
+            padding: 12px 16px;
+            margin: 12px 0;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+        }
+
+        @media (max-width: 600px) {
+            .page-container {
+                margin: 16px auto;
+            }
+
+            .section-card {
+                padding: 16px;
+            }
+
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-actions button {
+                width: 100%;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Examination Management Portal</h1>
-    <h2>Reassign Examiner</h2>
+    <main class="page-container">
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+        <header class="page-header">
+            <h1>Examination Management Portal</h1>
+            <h2>Reassign Examiner</h2>
+            <p>Update the examiner assigned to an examination slot.</p>
+        </header>
 
-    <h3>Current Slot Details</h3>
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="message">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
 
-    <p><strong>Slot ID:</strong> {{ slot.id }}</p>
-    <p><strong>Examination:</strong> {{ slot.examination.title }}</p>
-    <p><strong>Current Examiner:</strong> {{ slot.examiner.name }}</p>
-    <p><strong>Date:</strong> {{ slot.slot_date }}</p>
-    <p><strong>Start Time:</strong> {{ slot.start_time }}</p>
-    <p><strong>End Time:</strong> {{ slot.end_time }}</p>
-    <p><strong>Capacity:</strong> {{ slot.capacity }}</p>
+        <section class="section-card">
+            <h2>Current Slot Details</h2>
+            <p class="section-description">
+                Review the current examination schedule before reassignment.
+            </p>
 
-    <hr>
+            <div class="details-grid">
+                <div class="detail-item">
+                    <strong>Slot ID</strong>
+                    {{ slot.id }}
+                </div>
 
-    <h3>Select a New Examiner</h3>
+                <div class="detail-item">
+                    <strong>Examination</strong>
+                    {{ slot.examination.title }}
+                </div>
 
-    {% if examiners %}
-        <form method="POST"
-              action="{{ url_for('auth.reassign_examiner', slot_id=slot.id) }}">
+                <div class="detail-item">
+                    <strong>Current Examiner</strong>
+                    {{ slot.examiner.name }}
+                </div>
 
-            <label for="examiner_id">Examiner:</label>
+                <div class="detail-item">
+                    <strong>Date</strong>
+                    {{ slot.slot_date }}
+                </div>
 
-            <select id="examiner_id" name="examiner_id" required>
-                <option value="">Select Examiner</option>
+                <div class="detail-item">
+                    <strong>Start Time</strong>
+                    {{ slot.start_time }}
+                </div>
 
-                {% for examiner in examiners %}
-                    {% if examiner.id != slot.examiner_id %}
-                        <option value="{{ examiner.id }}">
-                            {{ examiner.name }} ({{ examiner.email }})
-                        </option>
-                    {% endif %}
-                {% endfor %}
-            </select>
+                <div class="detail-item">
+                    <strong>End Time</strong>
+                    {{ slot.end_time }}
+                </div>
 
-            <br><br>
+                <div class="detail-item">
+                    <strong>Capacity</strong>
+                    {{ slot.capacity }} students
+                </div>
+            </div>
+        </section>
 
-            <button type="submit">Reassign Examiner</button>
-        </form>
-    {% else %}
-        <p>No approved, active examiners are available.</p>
-    {% endif %}
+        <section class="section-card">
+            <h2>Select a New Examiner</h2>
+            <p class="section-description">
+                Choose an approved, active examiner other than the current examiner.
+            </p>
 
-    <br>
+            {% if examiners %}
+                <form method="POST"
+                      action="{{ url_for('auth.reassign_examiner', slot_id=slot.id) }}">
 
-    <a href="{{ url_for('auth.manage_slots') }}">
-        Back to Manage Examination Slots
-    </a>
+                    <label for="examiner_id">New Examiner *</label>
+
+                    <select id="examiner_id"
+                            name="examiner_id"
+                            required>
+                        <option value="">Select Examiner</option>
+
+                        {% for examiner in examiners %}
+                            {% if examiner.id != slot.examiner_id %}
+                                <option value="{{ examiner.id }}">
+                                    {{ examiner.name }} ({{ examiner.email }})
+                                </option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+
+                    <div class="form-actions">
+                        <button type="submit">Reassign Examiner</button>
+
+                        <a class="back-link"
+                           href="{{ url_for('auth.manage_slots') }}">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            {% else %}
+                <p>No approved, active examiners are available.</p>
+            {% endif %}
+        </section>
+
+        <a class="back-link"
+           href="{{ url_for('auth.manage_slots') }}">
+            ← Back to Manage Examination Slots
+        </a>
+
+    </main>
 </body>
 </html>

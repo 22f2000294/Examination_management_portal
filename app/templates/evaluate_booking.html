@@ -4,92 +4,143 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Evaluate Student</title>
+    <title>Evaluate Student - ExamPortal</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
 </head>
+
 <body>
-    <h1>Examination Management Portal</h1>
-    <h2>Evaluate Student</h2>
+    <div class="page-container">
+        <header class="page-header">
+            <h1>Examination Management Portal</h1>
+            <h2>Evaluate Student</h2>
+            <p>Review student details, award rubric-based marks, and save feedback.</p>
+        </header>
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="alert">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
 
-    <h3>Student Details</h3>
+        <section class="card">
+            <h3>Student Details</h3>
 
-    <p><strong>Name:</strong> {{ booking.student.name }}</p>
-    <p><strong>Email:</strong> {{ booking.student.email }}</p>
-    <p><strong>Examination:</strong>
-        {{ booking.slot.examination.title }}
-    </p>
-    <p><strong>Slot ID:</strong> {{ booking.slot_id }}</p>
-    <p><strong>Booking Status:</strong> {{ booking.status }}</p>
+            <div class="details-grid">
+                <div class="detail-item">
+                    <strong>Student Name</strong>
+                    <p>{{ booking.student.name }}</p>
+                </div>
 
-    <hr>
+                <div class="detail-item">
+                    <strong>Email Address</strong>
+                    <p>{{ booking.student.email }}</p>
+                </div>
 
-    <h3>Rubric-Based Evaluation</h3>
-    <p>Maximum examination marks: {{ total_marks }}</p>
+                <div class="detail-item">
+                    <strong>Examination</strong>
+                    <p>{{ booking.slot.examination.title }}</p>
+                </div>
 
-    {% if rubrics %}
-        <form method="POST">
+                <div class="detail-item">
+                    <strong>Slot ID</strong>
+                    <p>{{ booking.slot_id }}</p>
+                </div>
 
-            <table border="1" cellpadding="8">
-                <thead>
-                    <tr>
-                        <th>Criterion</th>
-                        <th>Description</th>
-                        <th>Maximum Marks</th>
-                        <th>Marks Awarded</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for rubric in rubrics %}
-                        <tr>
-                            <td>{{ rubric.criterion }}</td>
-                            <td>{{ rubric.description or 'N/A' }}</td>
-                            <td>{{ rubric.maximum_marks }}</td>
-                            <td>
-                                <input
-                                    type="number"
-                                    name="rubric_{{ rubric.id }}"
-                                    min="0"
-                                    max="{{ rubric.maximum_marks }}"
-                                    step="any"
-                                    value="{{ saved_scores[rubric.id].marks_awarded if rubric.id in saved_scores else '' }}"
-                                    required
-                                >
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                <div class="detail-item">
+                    <strong>Booking Status</strong>
+                    <p>{{ booking.status }}</p>
+                </div>
 
-            <br>
+                <div class="detail-item">
+                    <strong>Maximum Marks</strong>
+                    <p>{{ total_marks }}</p>
+                </div>
+            </div>
+        </section>
 
-            <label for="feedback">Feedback / Remarks:</label>
-            <br>
-            <textarea
-                id="feedback"
-                name="feedback"
-                rows="5"
-                cols="40"
-            >{{ booking.feedback or '' }}</textarea>
+        <section class="card">
+            <h3>Rubric-Based Evaluation</h3>
+            <p>Enter marks for each criterion within its allowed range.</p>
 
-            <br><br>
+            {% if rubrics %}
+                <form method="POST">
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Criterion</th>
+                                    <th>Description</th>
+                                    <th>Maximum Marks</th>
+                                    <th>Marks Awarded</th>
+                                </tr>
+                            </thead>
 
-            <button type="submit">Save Evaluation</button>
-        </form>
-    {% else %}
-        <p>No evaluation rubrics have been configured for this examination.</p>
-        <p>Please ask the Admin to add rubric criteria before evaluating students.</p>
-    {% endif %}
+                            <tbody>
+                                {% for rubric in rubrics %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ rubric.criterion }}</strong>
+                                        </td>
 
-    <p>
-        <a href="{{ url_for(
-            'auth.examiner_slot_bookings',
-            slot_id=booking.slot_id
-        ) }}">Back to Booked Students</a>
-    </p>
+                                        <td>
+                                            {{ rubric.description or 'N/A' }}
+                                        </td>
+
+                                        <td>
+                                            {{ rubric.maximum_marks }}
+                                        </td>
+
+                                        <td>
+                                            <input
+                                                type="number"
+                                                name="rubric_{{ rubric.id }}"
+                                                min="0"
+                                                max="{{ rubric.maximum_marks }}"
+                                                step="any"
+                                                value="{{ saved_scores[rubric.id].marks_awarded if rubric.id in saved_scores else '' }}"
+                                                aria-label="Marks for {{ rubric.criterion }}"
+                                                required
+                                            >
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="feedback">
+                            Feedback / Remarks
+                        </label>
+
+                        <textarea
+                            id="feedback"
+                            name="feedback"
+                            rows="5"
+                            placeholder="Enter feedback for the student..."
+                        >{{ booking.feedback or '' }}</textarea>
+                    </div>
+
+                    <button type="submit">Save Evaluation</button>
+                </form>
+            {% else %}
+                <div class="alert">
+                    No evaluation rubrics have been configured for this examination.
+                    Please ask the Admin to add rubric criteria before evaluating students.
+                </div>
+            {% endif %}
+        </section>
+
+        <p>
+            <a href="{{ url_for(
+                'auth.examiner_slot_bookings',
+                slot_id=booking.slot_id
+            ) }}">
+                &larr; Back to Booked Students
+            </a>
+        </p>
+    </div>
 </body>
 </html>

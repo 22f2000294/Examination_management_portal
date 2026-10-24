@@ -4,104 +4,825 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Examination History</title>
+    <title>Examination History | ExamPortal</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --navy: #102b55;
+            --blue: #1677f9;
+            --page: #f0f6ff;
+            --muted: #7183a3;
+            --border: #e1eaf6;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: var(--page);
+            color: #1b3159;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 245px;
+            flex-shrink: 0;
+            padding: 26px 15px;
+            background: linear-gradient(180deg, #102b55, #0a1e3d);
+            color: white;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 5px 10px 30px;
+            color: white;
+            font-size: 21px;
+            font-weight: 800;
+        }
+
+        .brand-icon {
+            display: grid;
+            place-items: center;
+            width: 43px;
+            height: 43px;
+            flex-shrink: 0;
+            border-radius: 12px;
+            background: #1677f9;
+            font-size: 22px;
+        }
+
+        .brand small {
+            display: block;
+            margin-top: 3px;
+            color: #bdcce6;
+            font-size: 11px;
+            font-weight: 400;
+        }
+
+        .nav-label {
+            padding: 0 12px;
+            margin: 12px 0 10px;
+            color: #8fa6ca;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 12px;
+            margin: 5px 0;
+            border-radius: 10px;
+            color: #dbe8fb;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: linear-gradient(90deg, #1677f9, #398bff);
+            color: white;
+        }
+
+        .nav-icon {
+            width: 24px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 18px 30px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .breadcrumb {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .breadcrumb strong {
+            color: var(--blue);
+        }
+
+        .admin-chip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--navy);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .avatar {
+            display: grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #dbeafe;
+            color: #1d4ed8;
+            font-size: 17px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .page-title {
+            margin: 0;
+            color: var(--navy);
+            font-size: clamp(25px, 3vw, 34px);
+            font-weight: 800;
+        }
+
+        .subtitle {
+            margin: 7px 0 24px;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .flash-message {
+            padding: 12px 16px;
+            margin-bottom: 17px;
+            border: 1px solid #a7f3d0;
+            border-radius: 10px;
+            background: #ecfdf5;
+            color: #047857;
+            font-size: 13px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .summary-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: white;
+            box-shadow: 0 5px 18px rgba(32, 69, 130, 0.05);
+        }
+
+        .summary-icon {
+            display: grid;
+            place-items: center;
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
+            border-radius: 13px;
+            background: var(--tint);
+            color: var(--accent);
+            font-size: 23px;
+        }
+
+        .summary-label {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .summary-value {
+            margin: 5px 0;
+            color: var(--navy);
+            font-size: 25px;
+            font-weight: 800;
+        }
+
+        .summary-note {
+            color: #8998b0;
+            font-size: 10px;
+        }
+
+        .blue {
+            --accent: #1677f9;
+            --tint: #e0edff;
+        }
+
+        .purple {
+            --accent: #8054e8;
+            --tint: #eee7ff;
+        }
+
+        .green {
+            --accent: #07966b;
+            --tint: #d9fbe8;
+        }
+
+        .orange {
+            --accent: #f97316;
+            --tint: #ffedd5;
+        }
+
+        .panel {
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            background: white;
+            box-shadow: 0 5px 18px rgba(32, 69, 130, 0.05);
+        }
+
+        .section-title {
+            margin: 0 0 7px;
+            color: var(--navy);
+            font-size: 18px;
+            font-weight: 750;
+        }
+
+        .section-description {
+            margin: 0 0 20px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+
+        table {
+            width: 100%;
+            min-width: 900px;
+            border-collapse: collapse;
+            background: white;
+            font-size: 12px;
+        }
+
+        th {
+            padding: 14px 12px;
+            background: #e8f1ff;
+            color: #234b83;
+            font-weight: 750;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 14px 12px;
+            border-top: 1px solid #edf1f7;
+            color: #425675;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background: #f7faff;
+        }
+
+        .record-id {
+            color: var(--blue);
+            font-weight: 800;
+        }
+
+        .record-name {
+            color: var(--navy);
+            font-weight: 750;
+        }
+
+        .secondary-text {
+            display: block;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 750;
+            white-space: nowrap;
+        }
+
+        .status-active,
+        .status-completed {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .status-inactive,
+        .status-cancelled {
+            background: #ffe4e6;
+            color: #be123c;
+        }
+
+        .status-booked {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .status-other {
+            background: #eee7ff;
+            color: #7041cf;
+        }
+
+        .marks {
+            color: #07966b;
+            font-weight: 800;
+        }
+
+        .feedback {
+            display: block;
+            min-width: 150px;
+            max-width: 260px;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+
+        .empty-state {
+            padding: 35px 20px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            display: grid;
+            place-items: center;
+            width: 62px;
+            height: 62px;
+            margin: 0 auto 15px;
+            border-radius: 18px;
+            background: #e0edff;
+            color: #1677f9;
+            font-size: 28px;
+        }
+
+        .empty-state h3 {
+            margin: 0 0 8px;
+            color: var(--navy);
+            font-size: 18px;
+        }
+
+        .empty-state p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 11px 15px;
+            border: 0;
+            border-radius: 9px;
+            background: linear-gradient(100deg, #1677f9, #5a59ed);
+            color: white;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 750;
+            transition: 0.2s;
+        }
+
+        .button:hover {
+            transform: translateY(-1px);
+        }
+
+        .footer {
+            padding: 20px 30px;
+            color: #8998b0;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        @media (max-width: 1100px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 850px) {
+            .layout {
+                display: block;
+            }
+
+            .sidebar {
+                width: 100%;
+                padding: 12px;
+            }
+
+            .brand {
+                padding: 6px 10px 12px;
+            }
+
+            .nav-label {
+                display: none;
+            }
+
+            .sidebar nav {
+                display: flex;
+                gap: 7px;
+                overflow-x: auto;
+            }
+
+            .nav-link {
+                flex-shrink: 0;
+                margin: 0;
+                padding: 10px;
+            }
+
+            .nav-link span:last-child {
+                white-space: nowrap;
+            }
+
+            .content {
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .content {
+                padding: 14px;
+            }
+
+            .topbar {
+                padding: 14px;
+            }
+
+            .panel {
+                padding: 16px;
+            }
+
+            .admin-chip {
+                font-size: 10px;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Examination Management Portal</h1>
-    <h2>Historical Examination Records</h2>
+<div class="layout">
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">🎓</div>
+            <div>
+                ExamPortal
+                <small>Examination Management</small>
+            </div>
+        </div>
 
-    <h3>All Examinations</h3>
+        <div class="nav-label">ADMINISTRATION</div>
 
-    {% if examinations %}
-        <table border="1" cellpadding="8">
-            <thead>
-                <tr>
-                    <th>Examination ID</th>
-                    <th>Title</th>
-                    <th>Course</th>
-                    <th>Start Date and Time</th>
-                    <th>End Date and Time</th>
-                    <th>Total Marks</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for examination in examinations %}
-                    <tr>
-                        <td>{{ examination.id }}</td>
-                        <td>{{ examination.title }}</td>
-                        <td>{{ examination.course.course_name }}</td>
-                        <td>{{ examination.start_datetime or "Not set" }}</td>
-                        <td>{{ examination.end_datetime or "Not set" }}</td>
-                        <td>{{ examination.total_marks }}</td>
-                        <td>
-                            {% if examination.is_active %}
-                                Active
-                            {% else %}
-                                Inactive
-                            {% endif %}
-                        </td>
-                    </tr>
+        <nav>
+            <a class="nav-link" href="{{ url_for('auth.admin_dashboard') }}">
+                <span class="nav-icon">▦</span>
+                <span>Dashboard</span>
+            </a>
+
+            <a class="nav-link" href="{{ url_for('auth.manage_users') }}">
+                <span class="nav-icon">♙</span>
+                <span>Manage Users</span>
+            </a>
+
+            <a class="nav-link" href="{{ url_for('auth.manage_examiners') }}">
+                <span class="nav-icon">✓</span>
+                <span>Approve Examiners</span>
+            </a>
+
+            <a class="nav-link" href="{{ url_for('auth.manage_courses') }}">
+                <span class="nav-icon">▤</span>
+                <span>Manage Courses</span>
+            </a>
+
+            <a class="nav-link" href="{{ url_for('auth.manage_examinations') }}">
+                <span class="nav-icon">▦</span>
+                <span>Examinations</span>
+            </a>
+
+            <a class="nav-link" href="{{ url_for('auth.manage_slots') }}">
+                <span class="nav-icon">◷</span>
+                <span>Examination Slots</span>
+            </a>
+
+            <a class="nav-link" href="{{ url_for('auth.manage_bookings') }}">
+                <span class="nav-icon">▣</span>
+                <span>Bookings</span>
+            </a>
+
+            <a class="nav-link active" href="{{ url_for('auth.examination_history') }}">
+                <span class="nav-icon">◴</span>
+                <span>Exam History</span>
+            </a>
+
+            <a class="nav-link" href="{{ url_for('auth.logout') }}">
+                <span class="nav-icon">⇥</span>
+                <span>Logout</span>
+            </a>
+        </nav>
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <div class="breadcrumb">
+                Home &nbsp;/&nbsp; Administration &nbsp;/&nbsp;
+                <strong>Examination History</strong>
+            </div>
+
+            <div class="admin-chip">
+                <div class="avatar">♙</div>
+                <div>
+                    {{ current_user.name }}
+                    <div style="color:#8090aa;font-size:11px;font-weight:400">
+                        Administrator
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="content">
+
+            <h1 class="page-title">Examination History</h1>
+
+            <p class="subtitle">
+                Review historical examinations, schedules, booking statuses,
+                marks, and examiner feedback.
+            </p>
+
+            {% with messages = get_flashed_messages() %}
+                {% for message in messages %}
+                    <div class="flash-message" role="alert">
+                        {{ message }}
+                    </div>
                 {% endfor %}
-            </tbody>
-        </table>
-    {% else %}
-        <p>No examination records found.</p>
-    {% endif %}
+            {% endwith %}
 
-    <hr>
+            <section class="summary-grid">
 
-    <h3>All Booking Records</h3>
+                <div class="summary-card blue">
+                    <div class="summary-icon">▦</div>
+                    <div>
+                        <div class="summary-label">Total Examinations</div>
+                        <div class="summary-value">{{ examinations | length }}</div>
+                        <div class="summary-note">Examination records available</div>
+                    </div>
+                </div>
 
-    {% if bookings %}
-        <table border="1" cellpadding="8">
-            <thead>
-                <tr>
-                    <th>Booking ID</th>
-                    <th>Student</th>
-                    <th>Examination</th>
-                    <th>Examiner</th>
-                    <th>Slot Date</th>
-                    <th>Start Time</th>
-                    <th>End Time</th>
-                    <th>Booking Date</th>
-                    <th>Status</th>
-                    <th>Marks Obtained</th>
-                    <th>Feedback</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for booking in bookings %}
-                    <tr>
-                        <td>{{ booking.id }}</td>
-                        <td>{{ booking.student.name }}</td>
-                        <td>{{ booking.slot.examination.title }}</td>
-                        <td>{{ booking.slot.examiner.name }}</td>
-                        <td>{{ booking.slot.slot_date }}</td>
-                        <td>{{ booking.slot.start_time }}</td>
-                        <td>{{ booking.slot.end_time }}</td>
-                        <td>{{ booking.booking_date }}</td>
-                        <td>{{ booking.status }}</td>
-                        <td>{{ booking.marks_obtained if booking.marks_obtained is not none else "Not entered" }}</td>
-                        <td>{{ booking.feedback or "No feedback" }}</td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    {% else %}
-        <p>No booking records found.</p>
-    {% endif %}
+                <div class="summary-card green">
+                    <div class="summary-icon">▣</div>
+                    <div>
+                        <div class="summary-label">Total Bookings</div>
+                        <div class="summary-value">{{ bookings | length }}</div>
+                        <div class="summary-note">Booking records available</div>
+                    </div>
+                </div>
 
-    <br>
+                <div class="summary-card purple">
+                    <div class="summary-icon">✓</div>
+                    <div>
+                        <div class="summary-label">Completed Bookings</div>
+                        <div class="summary-value">
+                            {{ bookings | selectattr('status', 'equalto', 'Completed') | list | length }}
+                        </div>
+                        <div class="summary-note">Completed examination sessions</div>
+                    </div>
+                </div>
 
-    <a href="{{ url_for('auth.admin_dashboard') }}">
-        Back to Admin Dashboard
-    </a>
+            </section>
+
+            <section class="panel">
+                <h2 class="section-title">All Examinations</h2>
+                <p class="section-description">
+                    Review examination details, course information, dates, marks,
+                    and current status.
+                </p>
+
+                {% if examinations %}
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Examination ID</th>
+                                    <th>Title</th>
+                                    <th>Course</th>
+                                    <th>Start Date and Time</th>
+                                    <th>End Date and Time</th>
+                                    <th>Total Marks</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for examination in examinations %}
+                                    <tr>
+                                        <td class="record-id">
+                                            #{{ examination.id }}
+                                        </td>
+
+                                        <td>
+                                            <span class="record-name">
+                                                {{ examination.title }}
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            {{ examination.course.course_name
+                                               if examination.course else "N/A" }}
+                                        </td>
+
+                                        <td>
+                                            {{ examination.start_datetime or "Not set" }}
+                                        </td>
+
+                                        <td>
+                                            {{ examination.end_datetime or "Not set" }}
+                                        </td>
+
+                                        <td>
+                                            <span class="marks">
+                                                {{ examination.total_marks }}
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            {% if examination.is_active %}
+                                                <span class="badge status-active">Active</span>
+                                            {% else %}
+                                                <span class="badge status-inactive">Inactive</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">▦</div>
+                        <h3>No examination records found</h3>
+                        <p>Examination records will appear here when available.</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <section class="panel">
+                <h2 class="section-title">All Booking Records</h2>
+                <p class="section-description">
+                    Review students, examinations, assigned examiners, schedules,
+                    marks obtained, and feedback.
+                </p>
+
+                {% if bookings %}
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Booking ID</th>
+                                    <th>Student</th>
+                                    <th>Examination</th>
+                                    <th>Examiner</th>
+                                    <th>Slot Date</th>
+                                    <th>Start Time</th>
+                                    <th>End Time</th>
+                                    <th>Booking Date</th>
+                                    <th>Status</th>
+                                    <th>Marks Obtained</th>
+                                    <th>Feedback</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for booking in bookings %}
+                                    <tr>
+                                        <td class="record-id">
+                                            #{{ booking.id }}
+                                        </td>
+
+                                        <td>
+                                            <span class="record-name">
+                                                {{ booking.student.name if booking.student else "N/A" }}
+                                            </span>
+
+                                            {% if booking.student %}
+                                                <span class="secondary-text">
+                                                    {{ booking.student.email }}
+                                                </span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td>
+                                            {{ booking.slot.examination.title
+                                               if booking.slot and booking.slot.examination
+                                               else "N/A" }}
+                                        </td>
+
+                                        <td>
+                                            {{ booking.slot.examiner.name
+                                               if booking.slot and booking.slot.examiner
+                                               else "Unassigned" }}
+                                        </td>
+
+                                        <td>
+                                            {{ booking.slot.slot_date
+                                               if booking.slot else "N/A" }}
+                                        </td>
+
+                                        <td>
+                                            {{ booking.slot.start_time
+                                               if booking.slot else "N/A" }}
+                                        </td>
+
+                                        <td>
+                                            {{ booking.slot.end_time
+                                               if booking.slot else "N/A" }}
+                                        </td>
+
+                                        <td>{{ booking.booking_date }}</td>
+
+                                        <td>
+                                            {% if booking.status == "Booked" %}
+                                                <span class="badge status-booked">Booked</span>
+                                            {% elif booking.status == "Completed" %}
+                                                <span class="badge status-completed">Completed</span>
+                                            {% elif booking.status == "Cancelled" %}
+                                                <span class="badge status-cancelled">Cancelled</span>
+                                            {% else %}
+                                                <span class="badge status-other">
+                                                    {{ booking.status }}
+                                                </span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td>
+                                            {% if booking.marks_obtained is not none %}
+                                                <span class="marks">
+                                                    {{ booking.marks_obtained }}
+                                                </span>
+                                            {% else %}
+                                                <span class="secondary-text">Not entered</span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td>
+                                            <span class="feedback">
+                                                {{ booking.feedback or "No feedback" }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">▣</div>
+                        <h3>No booking records found</h3>
+                        <p>Booking records will appear here when available.</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <a class="button"
+               href="{{ url_for('auth.admin_dashboard') }}">
+                &larr; Back to Admin Dashboard
+            </a>
+
+        </div>
+
+        <footer class="footer">
+            Examination Management Portal · Administration Workspace
+        </footer>
+
+    </main>
+</div>
 </body>
 </html>

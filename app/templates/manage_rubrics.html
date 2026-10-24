@@ -4,88 +4,1034 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manage Examination Rubrics</title>
+
+    <title>Manage Rubrics - ExamPortal</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        :root {
+            --sidebar: #10294f;
+            --sidebar-light: #173b70;
+            --blue: #287cf5;
+            --purple: #8057f5;
+            --green: #10a878;
+            --orange: #ff963d;
+            --page-bg: #f0f5ff;
+            --text: #15315b;
+            --muted: #7184a5;
+            --border: #dce7f8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: var(--page-bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            min-width: 260px;
+            background: linear-gradient(
+                180deg,
+                var(--sidebar),
+                #0b203e
+            );
+            color: white;
+            padding: 26px 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 8px 35px;
+        }
+
+        .brand-icon {
+            width: 46px;
+            height: 46px;
+            display: grid;
+            place-items: center;
+            border-radius: 13px;
+            background: var(--blue);
+            font-size: 23px;
+        }
+
+        .brand-name {
+            font-size: 20px;
+            font-weight: 800;
+            color: white;
+        }
+
+        .brand-subtitle {
+            font-size: 11px;
+            color: #c9d8f4;
+        }
+
+        .menu-heading {
+            padding: 0 12px;
+            margin: 0 0 12px;
+            color: #9eb7df;
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 14px;
+            margin-bottom: 5px;
+            color: #e4edff;
+            border-radius: 11px;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            color: white;
+            background: linear-gradient(
+                100deg,
+                #2181ff,
+                #3980f6
+            );
+        }
+
+        .nav-icon {
+            width: 18px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        /* Main area and top navigation */
+        .main-area {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            min-height: 68px;
+            padding: 14px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .breadcrumbs {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .breadcrumbs a {
+            color: var(--blue);
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .profile-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: #dfebff;
+            color: var(--blue);
+            font-weight: bold;
+        }
+
+        .profile-name {
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .profile-role {
+            font-size: 10px;
+            color: var(--muted);
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .page-title {
+            margin: 0;
+            color: #102b53;
+            font-size: clamp(25px, 3vw, 35px);
+            font-weight: 800;
+            line-height: 1.25;
+        }
+
+        .page-description {
+            margin: 7px 0 24px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        /* Overview cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 23px 20px;
+            min-width: 0;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            box-shadow: 0 5px 18px rgba(24, 59, 105, 0.04);
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            min-width: 48px;
+            display: grid;
+            place-items: center;
+            border-radius: 13px;
+            font-size: 22px;
+        }
+
+        .icon-blue {
+            color: var(--blue);
+            background: #e1edff;
+        }
+
+        .icon-green {
+            color: var(--green);
+            background: #d9fae9;
+        }
+
+        .icon-purple {
+            color: var(--purple);
+            background: #efe5ff;
+        }
+
+        .icon-orange {
+            color: #e87919;
+            background: #fff0df;
+        }
+
+        .stat-label {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .stat-value {
+            margin: 2px 0;
+            font-size: 25px;
+            line-height: 1.3;
+            font-weight: 800;
+            color: #102b53;
+        }
+
+        .stat-note {
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        /* White content cards */
+        .panel {
+            margin-bottom: 22px;
+            padding: 25px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 6px 22px rgba(24, 59, 105, 0.04);
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 7px;
+        }
+
+        .panel-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 750;
+            color: #15315b;
+        }
+
+        .panel-description {
+            margin: 0 0 20px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .exam-info {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-top: 20px;
+        }
+
+        .info-item {
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: #f8faff;
+        }
+
+        .info-label {
+            display: block;
+            color: var(--muted);
+            font-size: 11px;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 15px;
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
+
+        /* Form */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .form-group {
+            min-width: 0;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #29456d;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            margin: 0;
+            padding: 12px 14px;
+            border: 1px solid #d7e3f6;
+            border-radius: 10px;
+            background: #f8faff;
+            color: var(--text);
+            font: inherit;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(40, 124, 245, 0.12);
+        }
+
+        .button {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 7px;
+            padding: 11px 18px;
+            border: none;
+            border-radius: 9px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .button-primary {
+            color: white;
+            background: linear-gradient(100deg, #2181ff, #6552ed);
+        }
+
+        .button-primary:hover {
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 5px 12px rgba(40, 100, 230, 0.2);
+        }
+
+        .button-danger {
+            color: #c72e48;
+            background: #fff0f2;
+            border: 1px solid #ffd9df;
+        }
+
+        .button-danger:hover {
+            background: #ffe0e5;
+        }
+
+        .button-light {
+            color: #31527e;
+            background: #eaf1ff;
+        }
+
+        .form-actions {
+            margin-top: 20px;
+        }
+
+        /* Marks progress */
+        .progress-track {
+            height: 9px;
+            margin: 17px 0 10px;
+            overflow: hidden;
+            border-radius: 20px;
+            background: #e8eef8;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 20px;
+            background: linear-gradient(90deg, #2181ff, #8057f5);
+        }
+
+        .marks-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: 16px;
+            padding: 13px 15px;
+            border-radius: 10px;
+            background: #f8faff;
+        }
+
+        .marks-label {
+            color: #526a8b;
+            font-size: 12px;
+        }
+
+        .marks-value {
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 30px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .status-green {
+            color: #087b51;
+            background: #d9fae9;
+        }
+
+        .status-orange {
+            color: #a95a06;
+            background: #fff0d8;
+        }
+
+        .status-red {
+            color: #b4233e;
+            background: #ffe4e8;
+        }
+
+        .status-blue {
+            color: #205fc5;
+            background: #e1edff;
+        }
+
+        /* Rubric table */
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 18px;
+        }
+
+        .rubric-table {
+            width: 100%;
+            min-width: 650px;
+            border-collapse: separate;
+            border-spacing: 0;
+            background: white;
+        }
+
+        .rubric-table th {
+            padding: 14px 13px;
+            text-align: left;
+            color: #244a7d;
+            background: #eaf1ff;
+            border: none;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        .rubric-table th:first-child {
+            border-radius: 9px 0 0 9px;
+        }
+
+        .rubric-table th:last-child {
+            border-radius: 0 9px 9px 0;
+        }
+
+        .rubric-table td {
+            padding: 15px 13px;
+            border-bottom: 1px solid #e8eef8;
+            font-size: 12px;
+            vertical-align: middle;
+            overflow-wrap: anywhere;
+        }
+
+        .rubric-table tbody tr:hover {
+            background: #f8faff;
+        }
+
+        .criterion-name {
+            font-weight: bold;
+            color: #15315b;
+        }
+
+        .empty-state {
+            padding: 35px 15px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .empty-icon {
+            margin-bottom: 10px;
+            font-size: 35px;
+        }
+
+        .alert {
+            padding: 12px 15px;
+            margin: 12px 0;
+            border: 1px solid #cfe0ff;
+            border-radius: 10px;
+            color: #2459a6;
+            background: #eaf2ff;
+            font-size: 12px;
+        }
+
+        .alert-success {
+            color: #087b51;
+            background: #e0faed;
+            border-color: #b8f0d2;
+        }
+
+        .alert-warning {
+            color: #a95a06;
+            background: #fff3df;
+            border-color: #ffdfad;
+        }
+
+        .alert-error {
+            color: #b4233e;
+            background: #fff0f2;
+            border-color: #ffd4dc;
+        }
+
+        .bottom-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 8px 0 25px;
+        }
+
+        /* Responsive layout */
+        @media (max-width: 1050px) {
+            .sidebar {
+                width: 220px;
+                min-width: 220px;
+            }
+
+            .content {
+                padding: 22px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 700px) {
+            .app-layout {
+                display: block;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                padding: 15px;
+            }
+
+            .brand {
+                padding-bottom: 16px;
+            }
+
+            .menu-heading {
+                margin-top: 10px;
+            }
+
+            .sidebar nav {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 5px;
+            }
+
+            .nav-link {
+                margin: 0;
+                padding: 10px;
+                font-size: 11px;
+            }
+
+            .topbar {
+                padding: 13px 17px;
+            }
+
+            .content {
+                padding: 18px 13px;
+            }
+
+            .stats-grid,
+            .exam-info,
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-group.full-width {
+                grid-column: auto;
+            }
+
+            .panel {
+                padding: 18px 14px;
+            }
+
+            .page-title {
+                font-size: 26px;
+            }
+
+            .stat-card {
+                padding: 17px;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Manage Rubrics</h1>
+<div class="app-layout">
 
-    <h2>Examination: {{ examination.title }}</h2>
+    <!-- Admin Sidebar -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">🎓</div>
+            <div>
+                <div class="brand-name">ExamPortal</div>
+                <div class="brand-subtitle">Examination Management</div>
+            </div>
+        </div>
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+        <div class="menu-heading">ADMINISTRATION</div>
 
-    <p>
-        <a href="{{ url_for('auth.manage_examinations') }}">
-            Back to Examinations
-        </a>
-    </p>
+        <nav>
+            <a class="nav-link"
+               href="{{ url_for('auth.admin_dashboard') }}">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
 
-    <h2>Add Rubric</h2>
+            <a class="nav-link"
+               href="{{ url_for('auth.manage_users') }}">
+                <span class="nav-icon">♟</span> Manage Users
+            </a>
 
-    <form method="POST">
-        <label for="criterion">Criterion:</label>
-        <input type="text" id="criterion" name="criterion" required>
-        <br><br>
+            <a class="nav-link"
+               href="{{ url_for('auth.manage_examiners') }}">
+                <span class="nav-icon">✓</span> Approve Examiners
+            </a>
 
-        <label for="description">Description:</label>
-        <textarea id="description" name="description"></textarea>
-        <br><br>
+            <a class="nav-link"
+               href="{{ url_for('auth.manage_courses') }}">
+                <span class="nav-icon">▤</span> Manage Courses
+            </a>
 
-        <label for="maximum_marks">Maximum Marks:</label>
-        <input type="number"
-               id="maximum_marks"
-               name="maximum_marks"
-               min="1"
-               required>
-        <br><br>
+            <a class="nav-link"
+               href="{{ url_for('auth.manage_examinations') }}">
+                <span class="nav-icon">▦</span> Examinations
+            </a>
 
-        <button type="submit">Add Rubric</button>
-    </form>
+            <a class="nav-link"
+               href="{{ url_for('auth.manage_slots') }}">
+                <span class="nav-icon">◷</span> Examination Slots
+            </a>
 
-    <h2>Rubric List</h2>
-    
-    <p>
-        <strong>Total Examination Marks:</strong>
-        {{ examination.total_marks }}
-    </p>
+            <a class="nav-link"
+               href="{{ url_for('auth.manage_bookings') }}">
+                <span class="nav-icon">▣</span> Bookings
+            </a>
 
-    <p>
-        <strong>Assigned Rubric Marks:</strong>
-        {{ rubrics | sum(attribute='maximum_marks') }}
-    </p>
+            <a class="nav-link"
+               href="{{ url_for('auth.examination_history') }}">
+                <span class="nav-icon">◴</span> Exam History
+            </a>
 
-    <p>
-        <strong>Remaining Marks:</strong>
-        {{ examination.total_marks - (rubrics | sum(attribute='maximum_marks')) }}
-    </p>
+            <a class="nav-link active"
+               href="{{ url_for('auth.manage_rubrics', examination_id=examination.id) }}">
+                <span class="nav-icon">☷</span> Manage Rubrics
+            </a>
 
+            <a class="nav-link"
+               href="{{ url_for('auth.logout') }}">
+                <span class="nav-icon">⇥</span> Logout
+            </a>
+        </nav>
+    </aside>
 
-    {% if rubrics %}
-        <ul>
-            
-        {% for rubric in rubrics %}
-            <li>
-                <strong>{{ rubric.criterion }}</strong>
-                — {{ rubric.maximum_marks }} marks
+    <!-- Main Content -->
+    <main class="main-area">
 
-                {% if rubric.description %}
-                    <p>{{ rubric.description }}</p>
+        <!-- Top Navigation -->
+        <header class="topbar">
+            <div class="breadcrumbs">
+                <a href="{{ url_for('auth.admin_dashboard') }}">Home</a>
+                &nbsp;/&nbsp; Administration
+                &nbsp;/&nbsp; <strong>Manage Rubrics</strong>
+            </div>
+
+            <div class="profile">
+                <div class="profile-icon">♟</div>
+                <div>
+                    <div class="profile-name">{{ current_user.name }}</div>
+                    <div class="profile-role">Administrator</div>
+                </div>
+            </div>
+        </header>
+
+        <section class="content">
+
+            <h1 class="page-title">Manage Examination Rubrics</h1>
+            <p class="page-description">
+                Define evaluation criteria, allocate marks, and manage the examination assessment structure.
+            </p>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="alert
+                        {% if category in ['success'] %}alert-success
+                        {% elif category in ['error', 'danger'] %}alert-error
+                        {% elif category in ['warning'] %}alert-warning
+                        {% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            {% set assigned_marks = rubrics | sum(attribute='maximum_marks') %}
+            {% set remaining_marks = examination.total_marks - assigned_marks %}
+            {% set total_marks = examination.total_marks %}
+
+            {% if total_marks > 0 %}
+                {% set progress = (assigned_marks * 100 / total_marks) %}
+            {% else %}
+                {% set progress = 0 %}
+            {% endif %}
+
+            <!-- Five design elements: colorful overview cards -->
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <div class="stat-icon icon-blue">▤</div>
+                    <div>
+                        <div class="stat-label">Total Examination Marks</div>
+                        <div class="stat-value">{{ total_marks }}</div>
+                        <div class="stat-note">Maximum available marks</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon icon-purple">☷</div>
+                    <div>
+                        <div class="stat-label">Rubrics Created</div>
+                        <div class="stat-value">{{ rubrics | length }}</div>
+                        <div class="stat-note">Evaluation criteria added</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon
+                        {% if remaining_marks == 0 %}icon-green
+                        {% elif remaining_marks < 0 %}icon-orange
+                        {% else %}icon-orange{% endif %}">◷</div>
+                    <div>
+                        <div class="stat-label">Remaining Marks</div>
+                        <div class="stat-value">{{ remaining_marks }}</div>
+                        <div class="stat-note">Marks yet to be allocated</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Examination Details -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">Examination Details</h2>
+                    <span class="status status-blue">Exam ID: {{ examination.id }}</span>
+                </div>
+
+                <p class="panel-description">
+                    Information about the examination for which you are defining rubrics.
+                </p>
+
+                <div class="exam-info">
+                    <div class="info-item">
+                        <span class="info-label">Examination Title</span>
+                        <div class="info-value">{{ examination.title }}</div>
+                    </div>
+
+                    <div class="info-item">
+                        <span class="info-label">Total Marks</span>
+                        <div class="info-value">{{ total_marks }} marks</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Rubric Form -->
+            <div class="panel">
+                <h2 class="panel-title">Add New Rubric</h2>
+                <p class="panel-description">
+                    Enter a criterion and its maximum marks for evaluating students.
+                </p>
+
+                {% if remaining_marks <= 0 %}
+                    <div class="alert alert-warning">
+                        No marks remain available for a new rubric. Adjust the existing rubrics before adding more.
+                    </div>
                 {% endif %}
 
-                <form method="POST"
-                    action="{{ url_for('auth.delete_rubric', rubric_id=rubric.id) }}"
-                    style="display: inline;">
-                    <button type="submit">Delete</button>
-                </form>
-            </li>
-        {% endfor %}
+                <form method="POST">
+                    <div class="form-grid">
 
-        </ul>
-    {% else %}
-        <p>No rubrics have been added yet.</p>
-    {% endif %}
+                        <div class="form-group">
+                            <label for="criterion">Criterion Name *</label>
+                            <input type="text"
+                                   id="criterion"
+                                   name="criterion"
+                                   placeholder="e.g. Problem Understanding"
+                                   maxlength="150"
+                                   required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="maximum_marks">Maximum Marks *</label>
+                            <input type="number"
+                                   id="maximum_marks"
+                                   name="maximum_marks"
+                                   min="1"
+                                   max="{{ remaining_marks if remaining_marks > 0 else 1 }}"
+                                   placeholder="Enter maximum marks"
+                                   required
+                                   {% if remaining_marks <= 0 %}disabled{% endif %}>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="description">Description</label>
+                            <textarea id="description"
+                                      name="description"
+                                      maxlength="1000"
+                                      placeholder="Explain how this criterion will be evaluated."></textarea>
+                        </div>
+
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit"
+                                class="button button-primary"
+                                {% if remaining_marks <= 0 %}disabled{% endif %}>
+                            + Add Rubric
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Marks Overview -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">Rubric Marks Overview</h2>
+
+                    {% if remaining_marks == 0 %}
+                        <span class="status status-green">Allocation Complete</span>
+                    {% elif remaining_marks < 0 %}
+                        <span class="status status-red">Over-allocated</span>
+                    {% else %}
+                        <span class="status status-orange">Allocation In Progress</span>
+                    {% endif %}
+                </div>
+
+                <p class="panel-description">
+                    Track how much of the examination's total marks have been allocated.
+                </p>
+
+                <div class="marks-row">
+                    <span class="marks-label">Assigned Rubric Marks</span>
+                    <span class="marks-value">{{ assigned_marks }} / {{ total_marks }}</span>
+                </div>
+
+                <div class="progress-track">
+                    <div class="progress-fill"
+                         style="width: {{ [progress, 100] | min }}%;"></div>
+                </div>
+
+                <div class="marks-row">
+                    <span class="marks-label">Remaining Marks</span>
+                    <span class="marks-value"
+                          style="color:
+                            {% if remaining_marks == 0 %}#10a878
+                            {% elif remaining_marks < 0 %}#d92d48
+                            {% else %}#e87919{% endif %};">
+                        {{ remaining_marks }}
+                    </span>
+                </div>
+
+                {% if remaining_marks == 0 %}
+                    <div class="alert alert-success">
+                        All examination marks have been allocated to rubrics.
+                    </div>
+                {% elif remaining_marks < 0 %}
+                    <div class="alert alert-error">
+                        Assigned rubric marks exceed the examination total. Please review your rubric allocation.
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning">
+                        You can allocate {{ remaining_marks }} additional marks.
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Rubric List -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">Existing Rubrics</h2>
+                    <span class="status status-blue">
+                        {{ rubrics | length }} rubric(s)
+                    </span>
+                </div>
+
+                <p class="panel-description">
+                    Review the existing evaluation criteria and remove a rubric if necessary.
+                </p>
+
+                {% if rubrics %}
+                    <div class="table-wrapper">
+                        <table class="rubric-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Criterion</th>
+                                    <th>Description</th>
+                                    <th>Maximum Marks</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for rubric in rubrics %}
+                                    <tr>
+                                        <td>{{ loop.index }}</td>
+
+                                        <td>
+                                            <span class="criterion-name">
+                                                {{ rubric.criterion }}
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            {{ rubric.description or "No description provided" }}
+                                        </td>
+
+                                        <td>
+                                            <span class="status status-blue">
+                                                {{ rubric.maximum_marks }} marks
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            <form method="POST"
+                                                  action="{{ url_for('auth.delete_rubric', rubric_id=rubric.id) }}"
+                                                  onsubmit="return confirm('Are you sure you want to delete this rubric?');">
+
+                                                <button type="submit"
+                                                        class="button button-danger">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">☷</div>
+                        <h3>No Rubrics Yet</h3>
+                        <p>Add your first rubric using the form above.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Bottom Navigation -->
+            <div class="bottom-actions">
+                <a class="button button-light"
+                   href="{{ url_for('auth.manage_examinations') }}">
+                    ← Back to Examinations
+                </a>
+
+                <a class="button button-primary"
+                   href="{{ url_for('auth.admin_dashboard') }}">
+                    Admin Dashboard
+                </a>
+            </div>
+
+        </section>
+    </main>
+</div>
 </body>
 </html>

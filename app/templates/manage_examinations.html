@@ -4,250 +4,800 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manage Examinations</title>
+    <title>Manage Examinations | ExamPortal</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        :root {
+            --navy: #102b55;
+            --blue: #1677f9;
+            --page: #f0f6ff;
+            --muted: #7183a3;
+            --border: #e1eaf6;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: var(--page);
+            color: #1b3159;
+        }
+
+        a { text-decoration: none; }
+
+        .layout { display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: 245px;
+            flex-shrink: 0;
+            padding: 26px 15px;
+            background: linear-gradient(180deg, #102b55, #0a1e3d);
+            color: white;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 5px 10px 30px;
+            color: white;
+            font-size: 21px;
+            font-weight: 800;
+        }
+
+        .brand-icon {
+            display: grid;
+            place-items: center;
+            width: 43px;
+            height: 43px;
+            border-radius: 12px;
+            background: #1677f9;
+            font-size: 22px;
+        }
+
+        .brand small {
+            display: block;
+            margin-top: 3px;
+            color: #bdcce6;
+            font-size: 11px;
+            font-weight: 400;
+        }
+
+        .nav-label {
+            padding: 0 12px;
+            margin: 12px 0 10px;
+            color: #8fa6ca;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 12px;
+            margin: 5px 0;
+            border-radius: 10px;
+            color: #dbe8fb;
+            font-size: 13px;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: linear-gradient(90deg, #1677f9, #398bff);
+            color: white;
+        }
+
+        .nav-icon {
+            width: 24px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .main { flex: 1; min-width: 0; }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 18px 30px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .breadcrumb { color: var(--muted); font-size: 13px; }
+        .breadcrumb strong { color: var(--blue); }
+
+        .admin-chip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--navy);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .avatar {
+            display: grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #dbeafe;
+            color: #1d4ed8;
+            font-size: 17px;
+        }
+
+        .content { padding: 30px; }
+
+        .page-title {
+            margin: 0;
+            color: var(--navy);
+            font-size: clamp(25px, 3vw, 34px);
+            font-weight: 800;
+        }
+
+        .subtitle {
+            margin: 7px 0 24px;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .flash-message {
+            padding: 12px 16px;
+            margin-bottom: 17px;
+            border: 1px solid #a7f3d0;
+            border-radius: 10px;
+            background: #ecfdf5;
+            color: #047857;
+            font-size: 13px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .summary-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: white;
+            box-shadow: 0 5px 18px rgba(32, 69, 130, 0.05);
+        }
+
+        .summary-icon {
+            display: grid;
+            place-items: center;
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
+            border-radius: 13px;
+            background: var(--tint);
+            color: var(--accent);
+            font-size: 23px;
+        }
+
+        .summary-label { color: var(--muted); font-size: 11px; }
+
+        .summary-value {
+            margin: 5px 0;
+            color: var(--navy);
+            font-size: 25px;
+            font-weight: 800;
+        }
+
+        .summary-note { color: #8998b0; font-size: 10px; }
+
+        .blue { --accent: #1677f9; --tint: #e0edff; }
+        .green { --accent: #07966b; --tint: #d9fbe8; }
+        .purple { --accent: #8755f5; --tint: #eee5ff; }
+
+        .panel {
+            padding: 24px;
+            margin-bottom: 22px;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            background: white;
+            box-shadow: 0 5px 18px rgba(32, 69, 130, 0.05);
+        }
+
+        .section-title {
+            margin: 0 0 8px;
+            color: var(--navy);
+            font-size: 18px;
+            font-weight: 750;
+        }
+
+        .section-description {
+            margin: 0 0 22px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .field-full { grid-column: 1 / -1; }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #244879;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #d4e1f5;
+            border-radius: 9px;
+            background: #f8faff;
+            color: #1b3159;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: 2px solid #bfdbfe;
+            border-color: var(--blue);
+        }
+
+        textarea { min-height: 95px; resize: vertical; }
+
+        button, .button-link {
+            display: inline-block;
+            padding: 11px 16px;
+            border: none;
+            border-radius: 9px;
+            background: linear-gradient(100deg, #1677f9, #5a59ed);
+            color: white;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover, .button-link:hover { opacity: 0.9; }
+
+        .secondary {
+            background: #e8f0fc;
+            color: #28558f;
+        }
+
+        .exam-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 17px;
+        }
+
+        .exam-card {
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            background: #fbfdff;
+            min-width: 0;
+        }
+
+        .exam-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .exam-title {
+            margin: 12px 0 5px;
+            color: var(--navy);
+            font-size: 18px;
+            overflow-wrap: anywhere;
+        }
+
+        .course-name { color: var(--muted); font-size: 12px; }
+
+        .status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 750;
+            white-space: nowrap;
+        }
+
+        .active-status { background: #d9fbe8; color: #047857; }
+        .inactive-status { background: #fee2e2; color: #b91c1c; }
+        .open-status { background: #dbeafe; color: #1d4ed8; }
+        .closed-status { background: #fff0df; color: #a85b00; }
+
+        .details {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin: 17px 0;
+        }
+
+        .detail-box {
+            padding: 12px;
+            border: 1px solid #e5edfa;
+            border-radius: 9px;
+            background: white;
+            min-width: 0;
+        }
+
+        .detail-label {
+            margin-bottom: 5px;
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .detail-value {
+            color: var(--navy);
+            font-size: 12px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-top: 1px solid #edf1f8;
+        }
+
+        .setting-name { font-size: 12px; font-weight: 650; }
+
+        .setting-row form { margin: 0; }
+
+        .setting-row button {
+            padding: 8px 11px;
+            font-size: 11px;
+        }
+
+        .setting-row .close-button {
+            background: #fff0df;
+            color: #a85b00;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+            margin-top: 15px;
+        }
+
+        .actions form { margin: 0; }
+
+        .actions .danger {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .actions .success {
+            background: #d9fbe8;
+            color: #047857;
+        }
+
+        .search-form {
+            display: flex;
+            align-items: end;
+            gap: 10px;
+        }
+
+        .search-field { flex: 1; min-width: 0; }
+
+        .empty-state {
+            padding: 35px 15px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        @media (max-width: 1100px) {
+            .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .exam-list { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 850px) {
+            .layout { display: block; }
+            .sidebar { width: 100%; padding: 12px; }
+            .brand { padding: 6px 10px 12px; }
+            .nav-label { display: none; }
+            .sidebar nav { display: flex; gap: 7px; overflow-x: auto; }
+            .nav-link { flex-shrink: 0; margin: 0; padding: 10px; }
+            .nav-link span:last-child { white-space: nowrap; }
+            .content { padding: 20px; }
+        }
+
+        @media (max-width: 560px) {
+            .summary-grid, .form-grid, .details { grid-template-columns: 1fr; }
+            .field-full { grid-column: auto; }
+            .content { padding: 14px; }
+            .panel { padding: 16px; }
+            .topbar { padding: 14px; }
+            .search-form { align-items: stretch; flex-direction: column; }
+            .setting-row { align-items: flex-start; flex-direction: column; }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Manage Examinations</h1>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">🎓</div>
+            <div>
+                ExamPortal
+                <small>Examination Management</small>
+            </div>
+        </div>
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+        <div class="nav-label">ADMINISTRATION</div>
+        <nav>
+            <a class="nav-link" href="{{ url_for('auth.admin_dashboard') }}">
+                <span class="nav-icon">▦</span><span>Dashboard</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_users') }}">
+                <span class="nav-icon">♙</span><span>Manage Users</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_examiners') }}">
+                <span class="nav-icon">✓</span><span>Approve Examiners</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_courses') }}">
+                <span class="nav-icon">▤</span><span>Manage Courses</span>
+            </a>
+            <a class="nav-link active" href="{{ url_for('auth.manage_examinations') }}">
+                <span class="nav-icon">▦</span><span>Examinations</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_slots') }}">
+                <span class="nav-icon">◷</span><span>Examination Slots</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_bookings') }}">
+                <span class="nav-icon">▣</span><span>Bookings</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.examination_history') }}">
+                <span class="nav-icon">◴</span><span>Exam History</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.logout') }}">
+                <span class="nav-icon">⇥</span><span>Logout</span>
+            </a>
+        </nav>
+    </aside>
 
-    <p>
-        <a href="{{ url_for('auth.admin_dashboard') }}">
-            Back to Admin Dashboard
-        </a>
-    </p>
+    <main class="main">
+        <header class="topbar">
+            <div class="breadcrumb">
+                Home &nbsp;/&nbsp; Administration &nbsp;/&nbsp;
+                <strong>Manage Examinations</strong>
+            </div>
 
-    <hr>
+            <div class="admin-chip">
+                <div class="avatar">♙</div>
+                <div>
+                    {{ current_user.name }}
+                    <div style="color:#8090aa;font-size:11px;font-weight:400">
+                        Administrator
+                    </div>
+                </div>
+            </div>
+        </header>
 
-    <h2>Create Examination</h2>
+        <div class="content">
+            <h1 class="page-title">Manage Examinations</h1>
+            <p class="subtitle">
+                Schedule examinations, configure booking settings, and manage assessment rubrics.
+            </p>
 
-    {% if courses %}
-        <form method="POST"
-              action="{{ url_for('auth.manage_examinations') }}">
-
-            <label for="title">Examination Title:</label>
-            <input type="text" id="title" name="title" required>
-            <br><br>
-
-            <label for="description">Description:</label>
-            <textarea id="description" name="description"></textarea>
-            <br><br>
-
-            <label for="course_id">Course:</label>
-            <select id="course_id" name="course_id" required>
-                {% for course in courses %}
-                    <option value="{{ course.id }}">
-                        {{ course.course_code }} - {{ course.course_name }}
-                    </option>
+            {% with messages = get_flashed_messages() %}
+                {% for message in messages %}
+                    <div class="flash-message" role="alert">{{ message }}</div>
                 {% endfor %}
-            </select>
-            <br><br>
+            {% endwith %}
 
-            <label for="duration_minutes">Duration (minutes):</label>
-            <input type="number"
-                   id="duration_minutes"
-                   name="duration_minutes"
-                   min="1"
-                   required>
-            <br><br>
+            <section class="summary-grid">
+                <div class="summary-card blue">
+                    <div class="summary-icon">▦</div>
+                    <div>
+                        <div class="summary-label">Total Examinations</div>
+                        <div class="summary-value">{{ examinations | length }}</div>
+                        <div class="summary-note">Examinations in the current list</div>
+                    </div>
+                </div>
 
-            <label for="total_marks">Total Marks:</label>
-            <input type="number"
-                   id="total_marks"
-                   name="total_marks"
-                   min="1"
-                   required>
-            <br><br>
+                <div class="summary-card green">
+                    <div class="summary-icon">✓</div>
+                    <div>
+                        <div class="summary-label">Active Examinations</div>
+                        <div class="summary-value">
+                            {{ examinations | selectattr('is_active') | list | length }}
+                        </div>
+                        <div class="summary-note">Currently active examinations</div>
+                    </div>
+                </div>
 
-            <label for="start_datetime">
-                Examination Start Date and Time:
-            </label>
-            <input type="datetime-local"
-                   id="start_datetime"
-                   name="start_datetime">
-            <br><br>
+                <div class="summary-card purple">
+                    <div class="summary-icon">◷</div>
+                    <div>
+                        <div class="summary-label">Available Courses</div>
+                        <div class="summary-value">
+                            {{ courses | length }}
+                        </div>
+                        <div class="summary-note">Courses available for scheduling</div>
+                    </div>
+                </div>
+            </section>
 
-            <label for="end_datetime">
-                Examination End Date and Time:
-            </label>
-            <input type="datetime-local"
-                   id="end_datetime"
-                   name="end_datetime">
-            <br><br>
+            <section class="panel">
+                <h2 class="section-title">Create New Examination</h2>
+                <p class="section-description">
+                    Add examination details, choose a course, and optionally set the examination window.
+                </p>
 
-            <button type="submit">Create Examination</button>
-        </form>
-    {% else %}
-        <p>No active courses are available. Activate or create a course first.</p>
-    {% endif %}
+                {% if courses %}
+                    <form method="POST"
+                          action="{{ url_for('auth.manage_examinations') }}">
+                        <div class="form-grid">
+                            <div>
+                                <label for="title">Examination Title *</label>
+                                <input type="text"
+                                       id="title"
+                                       name="title"
+                                       placeholder="e.g. Mathematics Midterm"
+                                       required>
+                            </div>
 
-    <hr>
+                            <div>
+                                <label for="course_id">Course *</label>
+                                <select id="course_id" name="course_id" required>
+                                    {% for course in courses %}
+                                        <option value="{{ course.id }}">
+                                            {{ course.course_code }} - {{ course.course_name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
 
-    <h2>Examination List</h2>
+                            <div class="field-full">
+                                <label for="description">Description</label>
+                                <textarea id="description"
+                                          name="description"
+                                          placeholder="Enter examination instructions or details (optional)"></textarea>
+                            </div>
 
-    <form method="GET"
-          action="{{ url_for('auth.manage_examinations') }}">
+                            <div>
+                                <label for="duration_minutes">Duration (minutes) *</label>
+                                <input type="number"
+                                       id="duration_minutes"
+                                       name="duration_minutes"
+                                       min="1"
+                                       required>
+                            </div>
 
-        <label for="search">Search by Examination Title or ID:</label>
-        <input type="text"
-               id="search"
-               name="search"
-               value="{{ search_query }}"
-               placeholder="Enter examination title">
+                            <div>
+                                <label for="total_marks">Total Marks *</label>
+                                <input type="number"
+                                       id="total_marks"
+                                       name="total_marks"
+                                       min="1"
+                                       required>
+                            </div>
 
-        <button type="submit">Search</button>
+                            <div>
+                                <label for="start_datetime">Start Date and Time</label>
+                                <input type="datetime-local"
+                                       id="start_datetime"
+                                       name="start_datetime">
+                            </div>
 
-        <a href="{{ url_for('auth.manage_examinations') }}">
-            Clear Search
-        </a>
-    </form>
+                            <div>
+                                <label for="end_datetime">End Date and Time</label>
+                                <input type="datetime-local"
+                                       id="end_datetime"
+                                       name="end_datetime">
+                            </div>
 
-    <br>
-
-    {% if examinations %}
-        {% for examination in examinations %}
-
-            <hr>
-
-            <h3>
-                {{ examination.title }}
-                ({{ examination.course.course_name }})
-            </h3>
-
-            <p>
-                <strong>Examination ID:</strong>
-                {{ examination.id }}
-            </p>
-
-            <p>
-                <strong>Start:</strong>
-                {{ examination.start_datetime or "Not scheduled" }}
-            </p>
-
-            <p>
-                <strong>End:</strong>
-                {{ examination.end_datetime or "Not scheduled" }}
-            </p>
-
-            <p>
-                <strong>Examination Status:</strong>
-                {% if examination.is_active %}
-                    Active
+                            <div class="field-full">
+                                <button type="submit">＋ Create Examination</button>
+                            </div>
+                        </div>
+                    </form>
                 {% else %}
-                    Inactive
+                    <div class="empty-state">
+                        No active courses are available. Create or activate a course first.
+                        <br><br>
+                        <a class="button-link" href="{{ url_for('auth.manage_courses') }}">
+                            Manage Courses
+                        </a>
+                    </div>
                 {% endif %}
-            </p>
+            </section>
 
-            <h4>Slot Creation Settings</h4>
+            <section class="panel">
+                <h2 class="section-title">Examination Directory</h2>
+                <p class="section-description">
+                    Search examinations and manage their scheduling, booking settings, and rubrics.
+                </p>
 
-            <p>
-                <strong>Status:</strong>
-                {% if examination.slot_creation_open %}
-                    Open
-                {% else %}
-                    Closed
-                {% endif %}
-            </p>
-
-            <form method="POST"
-                  action="{{ url_for(
-                      'auth.toggle_examination_setting',
-                      examination_id=examination.id,
-                      setting='slot_creation'
-                  ) }}">
-
-                {% if examination.slot_creation_open %}
-                    <button type="submit">Close Slot Creation</button>
-                {% else %}
-                    <button type="submit">Open Slot Creation</button>
-                {% endif %}
-            </form>
-
-            <h4>Student Booking Settings</h4>
-
-            <p>
-                <strong>Status:</strong>
-                {% if examination.booking_open %}
-                    Open
-                {% else %}
-                    Closed
-                {% endif %}
-            </p>
-
-            <form method="POST"
-                  action="{{ url_for(
-                      'auth.toggle_examination_setting',
-                      examination_id=examination.id,
-                      setting='booking'
-                  ) }}">
-
-                {% if examination.booking_open %}
-                    <button type="submit">Close Student Booking</button>
-                {% else %}
-                    <button type="submit">Open Student Booking</button>
-                {% endif %}
-            </form>
-
-            <h4>Examination Actions</h4>
-
-            {% if examination.is_active %}
-
-                <a href="{{ url_for(
-                    'auth.edit_examination',
-                    examination_id=examination.id
-                ) }}">Edit Examination</a>
-
-                |
-
-                <a href="{{ url_for(
-                    'auth.manage_rubrics',
-                    examination_id=examination.id
-                ) }}">Manage Rubrics</a>
-
-                <br><br>
-
-                <form method="POST"
-                      action="{{ url_for(
-                          'auth.deactivate_examination',
-                          examination_id=examination.id
-                      ) }}"
-                      style="display: inline;">
-
-                    <button type="submit">Deactivate Examination</button>
+                <form class="search-form" method="GET"
+                      action="{{ url_for('auth.manage_examinations') }}">
+                    <div class="search-field">
+                        <label for="search">Search by Examination Title or ID</label>
+                        <input type="text"
+                               id="search"
+                               name="search"
+                               value="{{ search_query }}"
+                               placeholder="Enter examination title or ID">
+                    </div>
+                    <button type="submit">Search</button>
+                    <a class="button-link secondary"
+                       href="{{ url_for('auth.manage_examinations') }}">
+                        Clear Search
+                    </a>
                 </form>
 
-            {% else %}
+                <br>
 
-                <p>This examination is inactive.</p>
+                {% if examinations %}
+                    <div class="exam-list">
+                        {% for examination in examinations %}
+                            <article class="exam-card">
+                                <div class="exam-heading">
+                                    <span class="course-name">
+                                        EXAM ID: {{ examination.id }}
+                                    </span>
 
-                <form method="POST"
-                      action="{{ url_for(
-                          'auth.reactivate_examination',
-                          examination_id=examination.id
-                      ) }}"
-                      style="display: inline;">
+                                    {% if examination.is_active %}
+                                        <span class="status active-status">Active</span>
+                                    {% else %}
+                                        <span class="status inactive-status">Inactive</span>
+                                    {% endif %}
+                                </div>
 
-                    <button type="submit">Reactivate Examination</button>
-                </form>
+                                <h3 class="exam-title">{{ examination.title }}</h3>
+                                <div class="course-name">
+                                    {{ examination.course.course_code if examination.course else "N/A" }}
+                                    —
+                                    {{ examination.course.course_name if examination.course else "No course" }}
+                                </div>
 
-            {% endif %}
+                                <div class="details">
+                                    <div class="detail-box">
+                                        <div class="detail-label">Duration</div>
+                                        <div class="detail-value">
+                                            {{ examination.duration_minutes }} minutes
+                                        </div>
+                                    </div>
 
-        {% endfor %}
-    {% else %}
-        <p>No examinations have been added yet.</p>
-    {% endif %}
+                                    <div class="detail-box">
+                                        <div class="detail-label">Total Marks</div>
+                                        <div class="detail-value">
+                                            {{ examination.total_marks }}
+                                        </div>
+                                    </div>
 
-    <hr>
+                                    <div class="detail-box">
+                                        <div class="detail-label">Start</div>
+                                        <div class="detail-value">
+                                            {{ examination.start_datetime or "Not scheduled" }}
+                                        </div>
+                                    </div>
 
-    <p>
-        <a href="{{ url_for('auth.admin_dashboard') }}">
-            Back to Admin Dashboard
-        </a>
-    </p>
+                                    <div class="detail-box">
+                                        <div class="detail-label">End</div>
+                                        <div class="detail-value">
+                                            {{ examination.end_datetime or "Not scheduled" }}
+                                        </div>
+                                    </div>
+                                </div>
 
+                                <div class="setting-row">
+                                    <div>
+                                        <div class="setting-name">Slot Creation</div>
+                                        {% if examination.slot_creation_open %}
+                                            <span class="status open-status">Open</span>
+                                        {% else %}
+                                            <span class="status closed-status">Closed</span>
+                                        {% endif %}
+                                    </div>
+
+                                    <form method="POST"
+                                          action="{{ url_for('auth.toggle_examination_setting', examination_id=examination.id, setting='slot_creation') }}">
+                                        {% if examination.slot_creation_open %}
+                                            <button class="close-button" type="submit">
+                                                Close Slot Creation
+                                            </button>
+                                        {% else %}
+                                            <button type="submit">Open Slot Creation</button>
+                                        {% endif %}
+                                    </form>
+                                </div>
+
+                                <div class="setting-row">
+                                    <div>
+                                        <div class="setting-name">Student Booking</div>
+                                        {% if examination.booking_open %}
+                                            <span class="status open-status">Open</span>
+                                        {% else %}
+                                            <span class="status closed-status">Closed</span>
+                                        {% endif %}
+                                    </div>
+
+                                    <form method="POST"
+                                          action="{{ url_for('auth.toggle_examination_setting', examination_id=examination.id, setting='booking') }}">
+                                        {% if examination.booking_open %}
+                                            <button class="close-button" type="submit">
+                                                Close Student Booking
+                                            </button>
+                                        {% else %}
+                                            <button type="submit">Open Student Booking</button>
+                                        {% endif %}
+                                    </form>
+                                </div>
+
+                                <div class="actions">
+                                    {% if examination.is_active %}
+                                        <a class="button-link"
+                                           href="{{ url_for('auth.edit_examination', examination_id=examination.id) }}">
+                                            Edit Examination
+                                        </a>
+
+                                        <a class="button-link secondary"
+                                           href="{{ url_for('auth.manage_rubrics', examination_id=examination.id) }}">
+                                            Manage Rubrics
+                                        </a>
+
+                                        <form method="POST"
+                                              action="{{ url_for('auth.deactivate_examination', examination_id=examination.id) }}"
+                                              onsubmit="return confirm('Deactivate this examination?');">
+                                            <button class="danger" type="submit">
+                                                Deactivate
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <form method="POST"
+                                              action="{{ url_for('auth.reactivate_examination', examination_id=examination.id) }}"
+                                              onsubmit="return confirm('Reactivate this examination?');">
+                                            <button class="success" type="submit">
+                                                Reactivate Examination
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <h3>No examinations found</h3>
+                        <p>Try a different search or create a new examination above.</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <a class="button-link secondary"
+               href="{{ url_for('auth.admin_dashboard') }}">
+                ← Back to Admin Dashboard
+            </a>
+        </div>
+
+        <footer style="padding:20px 30px;color:#8998b0;font-size:11px;text-align:center">
+            Examination Management Portal · Administration Workspace
+        </footer>
+    </main>
+</div>
 </body>
 </html>

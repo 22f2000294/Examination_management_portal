@@ -1,59 +1,306 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Examination Schedule</title>
+    <title>Examination Schedule - ExamPortal</title>
+
     <link rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css') }}">
+          href="{{ url_for('static', filename='css/style.css') }}">
 
+    <style>
+        .schedule-page {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 28px;
+        }
+
+        .page-header {
+            margin-bottom: 24px;
+        }
+
+        .page-header h1 {
+            margin-bottom: 8px;
+            color: #102b55;
+            font-size: clamp(24px, 3vw, 32px);
+        }
+
+        .page-header h2 {
+            margin: 0 0 8px;
+            color: #2563eb;
+            font-size: 21px;
+        }
+
+        .page-header p {
+            margin: 0;
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .schedule-card {
+            padding: 24px;
+            overflow: hidden;
+            border: 1px solid #e1eaf6;
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 5px 18px rgba(32, 69, 130, 0.05);
+        }
+
+        .schedule-card h3 {
+            margin: 0 0 18px;
+            color: #102b55;
+            font-size: 19px;
+        }
+
+        .schedule-summary {
+            margin: 0 0 18px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid #e1eaf6;
+            border-radius: 10px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .table-responsive table {
+            width: 100%;
+            min-width: 760px;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .table-responsive th {
+            padding: 15px 14px;
+            background: #e9f2ff;
+            color: #244879;
+            text-align: left;
+            white-space: nowrap;
+            border-bottom: 1px solid #dbe5f3;
+        }
+
+        .table-responsive td {
+            padding: 15px 14px;
+            color: #526580;
+            vertical-align: middle;
+            border-bottom: 1px solid #edf1f7;
+            line-height: 1.5;
+        }
+
+        .table-responsive tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .table-responsive tbody tr:hover {
+            background: #f5f9ff;
+        }
+
+        .examination-name {
+            min-width: 170px;
+            color: #102b55;
+            font-weight: 650;
+        }
+
+        .date-cell,
+        .time-cell {
+            white-space: nowrap;
+        }
+
+        .empty-schedule {
+            padding: 28px 18px;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            background: #eff6ff;
+            color: #1e40af;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .empty-schedule strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 16px;
+        }
+
+        .schedule-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 22px;
+        }
+
+        .schedule-actions a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 42px;
+            padding: 11px 17px;
+            border: 1px solid #cfe1ff;
+            border-radius: 9px;
+            background: #e8f0ff;
+            color: #1e40af;
+            font-size: 13px;
+            font-weight: 650;
+            text-decoration: none;
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .schedule-actions a:hover {
+            background: #dbeafe;
+            transform: translateY(-1px);
+        }
+
+        .schedule-actions a.primary-action {
+            border-color: #2563eb;
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .schedule-actions a.primary-action:hover {
+            background: #1d4ed8;
+        }
+
+        @media (max-width: 768px) {
+            .schedule-page {
+                padding: 18px;
+            }
+
+            .schedule-card {
+                padding: 18px;
+            }
+
+            .page-header h2 {
+                font-size: 19px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .schedule-page {
+                padding: 14px;
+            }
+
+            .schedule-card {
+                padding: 14px;
+            }
+
+            .page-header h1 {
+                font-size: 24px;
+            }
+
+            .page-header h2 {
+                font-size: 18px;
+            }
+
+            .page-header p {
+                font-size: 13px;
+            }
+
+            .schedule-actions {
+                flex-direction: column;
+            }
+
+            .schedule-actions a {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Examination Management Portal</h1>
-    <h2>Examination Schedule</h2>
+    <main class="schedule-page">
 
-    {% if schedule %}
-        <table border="1" cellpadding="8" cellspacing="0">
-            <thead>
-                <tr>
-                    <th>Examination</th>
-                    <th>Course</th>
-                    <th>Examiner</th>
-                    <th>Date</th>
-                    <th>Start Time</th>
-                    <th>End Time</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for slot in schedule %}
-                    <tr>
-                        <td>{{ slot.examination.title }}</td>
-                        <td>
-                            {{ slot.examination.course.course_name
-                               if slot.examination.course else "N/A" }}
-                        </td>
-                        <td>{{ slot.examiner.name }}</td>
-                        <td>{{ slot.slot_date }}</td>
-                        <td>{{ slot.start_time }}</td>
-                        <td>{{ slot.end_time }}</td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    {% else %}
-        <p>No upcoming examinations are scheduled.</p>
-    {% endif %}
+        <header class="page-header">
+            <h1>Examination Management Portal</h1>
+            <h2>Examination Schedule</h2>
+            <p>
+                View upcoming examination sessions, assigned examiners,
+                dates, and timings.
+            </p>
+        </header>
 
-    <p>
-        <a href="{{ url_for('auth.student_dashboard') }}">
-            Back to Student Dashboard
-        </a>
-    </p>
+        <section class="schedule-card">
+            <h3>Upcoming Examinations</h3>
 
-    <p>
-        <a href="{{ url_for('auth.student_bookings') }}">
-            Book Examination Slots
-        </a>
-    </p>
+            {% if schedule %}
+                <p class="schedule-summary">
+                    Review the examination details below. On smaller screens,
+                    scroll horizontally to view all columns.
+                </p>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Examination</th>
+                                <th>Course</th>
+                                <th>Examiner</th>
+                                <th>Date</th>
+                                <th>Start Time</th>
+                                <th>End Time</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for slot in schedule %}
+                                <tr>
+                                    <td class="examination-name">
+                                        {{ slot.examination.title }}
+                                    </td>
+
+                                    <td>
+                                        {{ slot.examination.course.course_name
+                                           if slot.examination.course else "N/A" }}
+                                    </td>
+
+                                    <td>
+                                        {{ slot.examiner.name
+                                           if slot.examiner else "N/A" }}
+                                    </td>
+
+                                    <td class="date-cell">
+                                        {{ slot.slot_date }}
+                                    </td>
+
+                                    <td class="time-cell">
+                                        {{ slot.start_time }}
+                                    </td>
+
+                                    <td class="time-cell">
+                                        {{ slot.end_time }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            {% else %}
+                <div class="empty-schedule" role="status">
+                    <strong>No Upcoming Examinations</strong>
+                    No upcoming examinations are scheduled at the moment.
+                    Please check again later.
+                </div>
+            {% endif %}
+        </section>
+
+        <nav class="schedule-actions" aria-label="Schedule navigation">
+            <a href="{{ url_for('auth.student_dashboard') }}">
+                &larr; Back to Student Dashboard
+            </a>
+
+            <a class="primary-action"
+               href="{{ url_for('auth.student_bookings') }}">
+                + Book Examination Slots
+            </a>
+        </nav>
+
+    </main>
 </body>
 </html>

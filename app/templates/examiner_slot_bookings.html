@@ -4,71 +4,194 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Booked Students</title>
+    <title>Booked Students - ExamPortal</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .slot-details {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .detail-item {
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: #f8faff;
+            overflow-wrap: anywhere;
+        }
+
+        .detail-item strong {
+            color: #1e40af;
+        }
+
+        .detail-item p {
+            margin-bottom: 0;
+        }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+
+        .table-responsive table {
+            min-width: 700px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: #dbeafe;
+            color: #1d4ed8;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .action-link {
+            display: inline-block;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: var(--primary);
+            color: white;
+            white-space: nowrap;
+        }
+
+        .action-link:hover {
+            background: var(--primary-dark);
+            color: white;
+            text-decoration: none;
+        }
+
+        @media (max-width: 600px) {
+            .slot-details {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Examination Management Portal</h1>
-    <h2>Booked Students</h2>
+    <div class="page-container">
 
-    <h3>{{ slot.examination.title }}</h3>
+        <header class="page-header">
+            <h1>Examination Management Portal</h1>
+            <h2>Booked Students</h2>
+            <p>Review student bookings and manage examination evaluations.</p>
+        </header>
 
-    <p><strong>Slot ID:</strong> {{ slot.id }}</p>
-    <p><strong>Date:</strong> {{ slot.slot_date }}</p>
-    <p><strong>Start Time:</strong> {{ slot.start_time }}</p>
-    <p><strong>End Time:</strong> {{ slot.end_time }}</p>
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="alert">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+        <section class="card">
+            <h3>{{ slot.examination.title }}</h3>
+            <p>Examination slot information and schedule.</p>
 
-    {% if bookings %}
-        <table border="1" cellpadding="8">
-            <thead>
-                <tr>
-                    <th>Booking ID</th>
-                    <th>Student Name</th>
-                    <th>Email</th>
-                    <th>Status</th>
-                    <th>Marks</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for booking in bookings %}
-                    <tr>
-                        <td>{{ booking.id }}</td>
-                        <td>{{ booking.student.name }}</td>
-                        <td>{{ booking.student.email }}</td>
-                        <td>{{ booking.status }}</td>
-                        <td>
-                            {{ booking.marks_obtained
-                            if booking.marks_obtained is not none
-                            else "Not evaluated" }}
-                        </td>
-                        <td>
-                            {% if booking.status != "Cancelled" %}
-                                <a href="{{ url_for(
-                                    'auth.evaluate_booking',
-                                    booking_id=booking.id
-                                ) }}">Evaluate / Edit Evaluation</a>
-                            {% else %}
-                                Not available
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    {% else %}
-        <p>No students have booked this slot yet.</p>
-    {% endif %}
+            <div class="slot-details">
+                <div class="detail-item">
+                    <strong>Slot ID</strong>
+                    <p>{{ slot.id }}</p>
+                </div>
 
-    <p>
-        <a href="{{ url_for('auth.examiner_dashboard') }}">
-            Back to Examiner Dashboard
-        </a>
-    </p>
+                <div class="detail-item">
+                    <strong>Examination Date</strong>
+                    <p>{{ slot.slot_date }}</p>
+                </div>
+
+                <div class="detail-item">
+                    <strong>Start Time</strong>
+                    <p>{{ slot.start_time }}</p>
+                </div>
+
+                <div class="detail-item">
+                    <strong>End Time</strong>
+                    <p>{{ slot.end_time }}</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h3>Student Booking Directory</h3>
+            <p>View booking status, marks, and evaluation actions for each student.</p>
+
+            {% if bookings %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Booking ID</th>
+                                <th>Student Name</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Marks</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for booking in bookings %}
+                                <tr>
+                                    <td>{{ booking.id }}</td>
+
+                                    <td>
+                                        <strong>{{ booking.student.name }}</strong>
+                                    </td>
+
+                                    <td>{{ booking.student.email }}</td>
+
+                                    <td>
+                                        <span class="status-badge">
+                                            {{ booking.status }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        {% if booking.marks_obtained is not none %}
+                                            {{ booking.marks_obtained }}
+                                        {% else %}
+                                            Not evaluated
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if booking.status != "Cancelled" %}
+                                            <a class="action-link"
+                                               href="{{ url_for(
+                                                   'auth.evaluate_booking',
+                                                   booking_id=booking.id
+                                               ) }}">
+                                                Evaluate / Edit
+                                            </a>
+                                        {% else %}
+                                            Not available
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="alert">
+                    No students have booked this slot yet.
+                </div>
+            {% endif %}
+        </section>
+
+        <p>
+            <a href="{{ url_for('auth.examiner_dashboard') }}">
+                &larr; Back to Examiner Dashboard
+            </a>
+        </p>
+
+    </div>
 </body>
 </html>

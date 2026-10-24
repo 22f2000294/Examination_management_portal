@@ -5,45 +5,232 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Update Student Profile</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .profile-page {
+            width: min(100% - 32px, 680px);
+            margin: 40px auto;
+        }
+
+        .profile-header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .profile-header h1 {
+            margin-bottom: 8px;
+        }
+
+        .profile-header p {
+            color: #64748b;
+            margin: 0;
+        }
+
+        .profile-card {
+            background: #ffffff;
+            padding: 32px;
+            border-radius: 14px;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+            border: 1px solid #e2e8f0;
+        }
+
+        .profile-card h2 {
+            margin-top: 0;
+            margin-bottom: 8px;
+            color: #1e293b;
+        }
+
+        .profile-description {
+            color: #64748b;
+            margin-top: 0;
+            margin-bottom: 26px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .profile-form .form-group {
+            margin-bottom: 22px;
+        }
+
+        .profile-form label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .profile-form input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            background: #ffffff;
+            color: #1e293b;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .profile-form input:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+        }
+
+        .profile-form input:invalid:focus {
+            border-color: #dc2626;
+        }
+
+        .profile-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .profile-actions button,
+        .profile-actions a {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+            min-height: 44px;
+            padding: 11px 18px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .save-button {
+            border: none;
+            background: #4f46e5;
+            color: #ffffff;
+        }
+
+        .save-button:hover {
+            background: #4338ca;
+        }
+
+        .back-button {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+        }
+
+        .back-button:hover {
+            background: #f1f5f9;
+        }
+
+        .flash-messages {
+            margin-bottom: 20px;
+        }
+
+        .flash-message {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 600px) {
+            .profile-page {
+                width: calc(100% - 24px);
+                margin: 24px auto;
+            }
+
+            .profile-card {
+                padding: 22px 18px;
+            }
+
+            .profile-actions {
+                flex-direction: column;
+            }
+
+            .profile-actions button,
+            .profile-actions a {
+                width: 100%;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Examination Management Portal</h1>
-    <h2>Update Student Profile</h2>
+    <main class="profile-page">
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+        <header class="profile-header">
+            <h1>Examination Management Portal</h1>
+            <p>Manage your student account details</p>
+        </header>
 
-    <form method="POST">
-        <label for="name">Full Name:</label>
-        <input
-            type="text"
-            id="name"
-            name="name"
-            value="{{ current_user.name }}"
-            required
-        >
-        <br><br>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash-messages" role="status" aria-live="polite">
+                    {% for message in messages %}
+                        <div class="flash-message">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
 
-        <label for="email">Email:</label>
-        <input
-            type="email"
-            id="email"
-            name="email"
-            value="{{ current_user.email }}"
-            required
-        >
-        <br><br>
+        <section class="profile-card">
+            <h2>Update Student Profile</h2>
 
-        <button type="submit">Save Changes</button>
-    </form>
+            <p class="profile-description">
+                Keep your personal information up to date.
+                Update your name or email address below.
+            </p>
 
-    <p>
-        <a href="{{ url_for('auth.student_dashboard') }}">
-            Back to Student Dashboard
-        </a>
-    </p>
+            <form method="POST" class="profile-form">
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        value="{{ current_user.name }}"
+                        placeholder="Enter your full name"
+                        autocomplete="name"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        value="{{ current_user.email }}"
+                        placeholder="Enter your email address"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+
+                <div class="profile-actions">
+                    <button type="submit" class="save-button">
+                        Save Changes
+                    </button>
+
+                    <a href="{{ url_for('auth.student_dashboard') }}"
+                       class="back-button">
+                        Back to Dashboard
+                    </a>
+                </div>
+            </form>
+        </section>
+
+    </main>
 </body>
 </html>

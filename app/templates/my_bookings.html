@@ -4,111 +4,454 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Bookings</title>
+    <title>My Bookings | ExamPortal</title>
+
     <link rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css') }}">
+          href="{{ url_for('static', filename='css/style.css') }}">
 
+    <style>
+        .bookings-page {
+            width: 100%;
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: 28px;
+        }
+
+        .page-header {
+            margin-bottom: 24px;
+        }
+
+        .page-header h1 {
+            margin: 0 0 8px;
+            color: #102b55;
+            font-size: clamp(25px, 3vw, 34px);
+        }
+
+        .page-header h2 {
+            margin: 0 0 8px;
+            color: #2563eb;
+            font-size: 21px;
+        }
+
+        .page-header p {
+            margin: 0;
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .bookings-card {
+            padding: 22px;
+            overflow: hidden;
+            border: 1px solid #e1eaf6;
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 5px 18px rgba(32, 69, 130, 0.05);
+        }
+
+        .bookings-card h3 {
+            margin: 0 0 8px;
+            color: #102b55;
+            font-size: 19px;
+        }
+
+        .section-description {
+            margin: 0 0 18px;
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .flash-message {
+            padding: 13px 16px;
+            margin-bottom: 14px;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            background: #eff6ff;
+            color: #1e40af;
+            line-height: 1.5;
+        }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid #e1eaf6;
+            border-radius: 10px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .table-responsive table {
+            width: 100%;
+            min-width: 1250px;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .table-responsive th {
+            padding: 14px;
+            background: #e9f2ff;
+            color: #244879;
+            text-align: left;
+            white-space: nowrap;
+            border-bottom: 1px solid #dbe5f3;
+        }
+
+        .table-responsive td {
+            padding: 14px;
+            color: #526580;
+            vertical-align: middle;
+            border-bottom: 1px solid #edf1f7;
+            line-height: 1.6;
+        }
+
+        .table-responsive tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .table-responsive tbody tr:hover {
+            background: #f5f9ff;
+        }
+
+        .examination-title {
+            min-width: 170px;
+            color: #102b55 !important;
+            font-weight: 650;
+        }
+
+        .date-cell,
+        .time-cell {
+            white-space: nowrap;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: #e2e8f0;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .status-badge.booked {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .status-badge.completed {
+            background: #d1fae5;
+            color: #047857;
+        }
+
+        .status-badge.cancelled {
+            background: #ffe4e6;
+            color: #be123c;
+        }
+
+        .marks-value {
+            color: #047857;
+            font-weight: 700;
+        }
+
+        .muted-text {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .feedback-cell {
+            min-width: 180px;
+            max-width: 280px;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .cancel-form {
+            margin: 0;
+        }
+
+        .cancel-button {
+            padding: 9px 13px;
+            border: none;
+            border-radius: 8px;
+            background: #e11d48;
+            color: white;
+            font-size: 12px;
+            font-weight: 650;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .cancel-button:hover {
+            background: #be123c;
+        }
+
+        .unavailable-text {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .empty-state {
+            padding: 35px 20px;
+            border: 1px dashed #bfdbfe;
+            border-radius: 12px;
+            background: #f8fbff;
+            text-align: center;
+        }
+
+        .empty-state h3 {
+            margin: 0 0 8px;
+            color: #102b55;
+        }
+
+        .empty-state p {
+            margin: 0 0 18px;
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .page-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 22px;
+        }
+
+        .page-actions a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            padding: 11px 17px;
+            border: 1px solid #cfe1ff;
+            border-radius: 9px;
+            background: #e8f0ff;
+            color: #1e40af;
+            font-size: 13px;
+            font-weight: 650;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+
+        .page-actions a:hover {
+            background: #dbeafe;
+        }
+
+        .page-actions a.primary-action {
+            border-color: #2563eb;
+            background: #2563eb;
+            color: white;
+        }
+
+        .page-actions a.primary-action:hover {
+            background: #1d4ed8;
+        }
+
+        .page-actions a.logout-action {
+            border-color: #e2e8f0;
+            background: white;
+            color: #475569;
+        }
+
+        @media (max-width: 768px) {
+            .bookings-page {
+                padding: 18px;
+            }
+
+            .bookings-card {
+                padding: 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .bookings-page {
+                padding: 14px;
+            }
+
+            .bookings-card {
+                padding: 12px;
+            }
+
+            .page-header h1 {
+                font-size: 24px;
+            }
+
+            .page-header h2 {
+                font-size: 19px;
+            }
+
+            .page-actions {
+                flex-direction: column;
+            }
+
+            .page-actions a {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Examination Management Portal</h1>
-    <h2>My Examination Bookings</h2>
+    <main class="bookings-page">
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+        <header class="page-header">
+            <h1>Examination Management Portal</h1>
+            <h2>My Examination Bookings</h2>
+            <p>
+                View your examination schedule, booking status,
+                marks, examiner feedback, and cancellation options.
+            </p>
+        </header>
 
-    {% if bookings %}
-        <table border="1" cellpadding="8" cellspacing="0">
-            <thead>
-                <tr>
-                    <th>Examination</th>
-                    <th>Course</th>
-                    <th>Examiner</th>
-                    <th>Date</th>
-                    <th>Start Time</th>
-                    <th>End Time</th>
-                    <th>Status</th>
-                    <th>Marks</th>
-                    <th>Feedback</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="flash-message" role="status">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
 
-            <tbody>
-                {% for booking in bookings %}
-                    <tr>
-                        <td>{{ booking.slot.examination.title }}</td>
+        <section class="bookings-card">
+            <h3>Booking Records</h3>
+            <p class="section-description">
+                Review your examination bookings below.
+                Scroll horizontally to see all details on smaller screens.
+            </p>
 
-                        <td>
-                            {{ booking.slot.examination.course.course_name
-                               if booking.slot.examination.course
-                               else "N/A" }}
-                        </td>
+            {% if bookings %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Examination</th>
+                                <th>Course</th>
+                                <th>Examiner</th>
+                                <th>Date</th>
+                                <th>Start Time</th>
+                                <th>End Time</th>
+                                <th>Status</th>
+                                <th>Marks</th>
+                                <th>Feedback</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
 
-                        <td>{{ booking.slot.examiner.name }}</td>
-                        <td>{{ booking.slot.slot_date }}</td>
-                        <td>{{ booking.slot.start_time }}</td>
-                        <td>{{ booking.slot.end_time }}</td>
-                        <td>{{ booking.status }}</td>
+                        <tbody>
+                            {% for booking in bookings %}
+                                <tr>
+                                    <td class="examination-title">
+                                        {{ booking.slot.examination.title }}
+                                    </td>
 
-                        <td>
-                            {% if booking.marks_obtained is not none %}
-                                {{ booking.marks_obtained }}
-                            {% else %}
-                                Not evaluated
-                            {% endif %}
-                        </td>
+                                    <td>
+                                        {{ booking.slot.examination.course.course_name
+                                           if booking.slot.examination.course
+                                           else "N/A" }}
+                                    </td>
 
-                        <td>
-                            {{ booking.feedback or "No feedback yet" }}
-                        </td>
+                                    <td>
+                                        {{ booking.slot.examiner.name
+                                           if booking.slot.examiner
+                                           else "N/A" }}
+                                    </td>
 
-                        <td>
-                            {% if booking.can_cancel %}
-                                <form
-                                    method="POST"
-                                    action="{{ url_for(
-                                        'auth.cancel_booking',
-                                        booking_id=booking.id
-                                    ) }}"
-                                    onsubmit="return confirm(
-                                        'Are you sure you want to cancel this booking?'
-                                    );"
-                                >
-                                    <button type="submit">
-                                        Cancel Booking
-                                    </button>
-                                </form>
-                            {% else %}
-                                Not available
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    {% else %}
-        <p>You have not booked any examination slots yet.</p>
-    {% endif %}
+                                    <td class="date-cell">
+                                        {{ booking.slot.slot_date }}
+                                    </td>
 
-    <hr>
+                                    <td class="time-cell">
+                                        {{ booking.slot.start_time }}
+                                    </td>
 
-    <p>
-        <a href="{{ url_for('auth.student_dashboard') }}">
-            Back to Student Dashboard
-        </a>
-    </p>
+                                    <td class="time-cell">
+                                        {{ booking.slot.end_time }}
+                                    </td>
 
-    <p>
-        <a href="{{ url_for('auth.student_bookings') }}">
-            Book More Examination Slots
-        </a>
-    </p>
+                                    <td>
+                                        {% set status = booking.status | string | lower %}
+                                        <span class="status-badge {% if status == 'booked' %}booked{% elif status == 'completed' %}completed{% elif status == 'cancelled' %}cancelled{% endif %}">
+                                            {{ booking.status }}
+                                        </span>
+                                    </td>
 
-    <p>
-        <a href="{{ url_for('auth.logout') }}">Logout</a>
-    </p>
+                                    <td>
+                                        {% if booking.marks_obtained is not none %}
+                                            <span class="marks-value">
+                                                {{ booking.marks_obtained }}
+                                            </span>
+                                        {% else %}
+                                            <span class="muted-text">
+                                                Not evaluated
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="feedback-cell">
+                                        {{ booking.feedback or "No feedback yet" }}
+                                    </td>
+
+                                    <td>
+                                        {% if booking.can_cancel %}
+                                            <form
+                                                class="cancel-form"
+                                                method="POST"
+                                                action="{{ url_for(
+                                                    'auth.cancel_booking',
+                                                    booking_id=booking.id
+                                                ) }}"
+                                                onsubmit="return confirm('Are you sure you want to cancel this booking?');"
+                                            >
+                                                <button
+                                                    class="cancel-button"
+                                                    type="submit"
+                                                >
+                                                    Cancel Booking
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <span class="unavailable-text">
+                                                Not available
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            {% else %}
+                <div class="empty-state">
+                    <h3>No Bookings Found</h3>
+                    <p>
+                        You have not booked any examination slots yet.
+                        Visit the booking page to explore available slots.
+                    </p>
+
+                    <a class="page-actions primary-action"
+                       href="{{ url_for('auth.student_bookings') }}">
+                        Book Examination Slots
+                    </a>
+                </div>
+            {% endif %}
+        </section>
+
+        <nav class="page-actions" aria-label="Booking navigation">
+            <a href="{{ url_for('auth.student_dashboard') }}">
+                &larr; Student Dashboard
+            </a>
+
+            <a class="primary-action"
+               href="{{ url_for('auth.student_bookings') }}">
+                + Book More Examination Slots
+            </a>
+
+            <a class="logout-action"
+               href="{{ url_for('auth.logout') }}">
+                Logout
+            </a>
+        </nav>
+
+    </main>
 </body>
 </html>

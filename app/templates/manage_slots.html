@@ -4,167 +4,705 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manage Examination Slots</title>
+    <title>Manage Examination Slots | ExamPortal</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        :root {
+            --navy: #102b55;
+            --blue: #1677f9;
+            --page: #f0f6ff;
+            --muted: #7183a3;
+            --border: #e1eaf6;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: var(--page);
+            color: #1b3159;
+        }
+
+        a { text-decoration: none; }
+
+        .layout { display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: 245px;
+            flex-shrink: 0;
+            padding: 26px 15px;
+            background: linear-gradient(180deg, #102b55, #0a1e3d);
+            color: white;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 5px 10px 30px;
+            color: white;
+            font-size: 21px;
+            font-weight: 800;
+        }
+
+        .brand-icon {
+            display: grid;
+            place-items: center;
+            width: 43px;
+            height: 43px;
+            border-radius: 12px;
+            background: #1677f9;
+            font-size: 22px;
+        }
+
+        .brand small {
+            display: block;
+            margin-top: 3px;
+            color: #bdcce6;
+            font-size: 11px;
+            font-weight: 400;
+        }
+
+        .nav-label {
+            padding: 0 12px;
+            margin: 12px 0 10px;
+            color: #8fa6ca;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 12px;
+            margin: 5px 0;
+            border-radius: 10px;
+            color: #dbe8fb;
+            font-size: 13px;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: linear-gradient(90deg, #1677f9, #398bff);
+            color: white;
+        }
+
+        .nav-icon {
+            width: 24px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .main { flex: 1; min-width: 0; }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 18px 30px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .breadcrumb { color: var(--muted); font-size: 13px; }
+        .breadcrumb strong { color: var(--blue); }
+
+        .admin-chip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--navy);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .avatar {
+            display: grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .content { padding: 30px; }
+
+        .page-title {
+            margin: 0;
+            color: var(--navy);
+            font-size: clamp(25px, 3vw, 34px);
+            font-weight: 800;
+        }
+
+        .subtitle {
+            margin: 7px 0 24px;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .flash-message {
+            padding: 12px 16px;
+            margin-bottom: 17px;
+            border: 1px solid #a7f3d0;
+            border-radius: 10px;
+            background: #ecfdf5;
+            color: #047857;
+            font-size: 13px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .summary-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: white;
+            box-shadow: 0 5px 18px rgba(32, 69, 130, 0.05);
+        }
+
+        .summary-icon {
+            display: grid;
+            place-items: center;
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
+            border-radius: 13px;
+            background: var(--tint);
+            color: var(--accent);
+            font-size: 23px;
+        }
+
+        .summary-label { color: var(--muted); font-size: 11px; }
+
+        .summary-value {
+            margin: 5px 0;
+            color: var(--navy);
+            font-size: 25px;
+            font-weight: 800;
+        }
+
+        .summary-note { color: #8998b0; font-size: 10px; }
+
+        .blue { --accent: #1677f9; --tint: #e0edff; }
+        .green { --accent: #07966b; --tint: #d9fbe8; }
+        .purple { --accent: #8755f5; --tint: #eee5ff; }
+
+        .panel {
+            padding: 24px;
+            margin-bottom: 22px;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            background: white;
+            box-shadow: 0 5px 18px rgba(32, 69, 130, 0.05);
+        }
+
+        .section-title {
+            margin: 0 0 8px;
+            color: var(--navy);
+            font-size: 18px;
+            font-weight: 750;
+        }
+
+        .section-description {
+            margin: 0 0 22px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #244879;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        input, select {
+            width: 100%;
+            min-width: 0;
+            padding: 12px 14px;
+            border: 1px solid #d4e1f5;
+            border-radius: 9px;
+            background: #f8faff;
+            color: #1b3159;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        input:focus, select:focus {
+            outline: 2px solid #bfdbfe;
+            border-color: var(--blue);
+        }
+
+        button, .button-link {
+            display: inline-block;
+            padding: 11px 16px;
+            border: none;
+            border-radius: 9px;
+            background: linear-gradient(100deg, #1677f9, #5a59ed);
+            color: white;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover, .button-link:hover { opacity: 0.9; }
+
+        .secondary {
+            background: #e8f0fc;
+            color: #28558f;
+        }
+
+        .danger {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .success {
+            background: #d9fbe8;
+            color: #047857;
+        }
+
+        .slot-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 17px;
+        }
+
+        .slot-card {
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            background: #fbfdff;
+            min-width: 0;
+        }
+
+        .slot-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .slot-title {
+            margin: 10px 0 5px;
+            color: var(--navy);
+            font-size: 18px;
+            overflow-wrap: anywhere;
+        }
+
+        .muted { color: var(--muted); font-size: 12px; }
+
+        .status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 750;
+            white-space: nowrap;
+        }
+
+        .active-status { background: #d9fbe8; color: #047857; }
+        .inactive-status { background: #fee2e2; color: #b91c1c; }
+        .open-status { background: #dbeafe; color: #1d4ed8; }
+        .closed-status { background: #fff0df; color: #a85b00; }
+
+        .details {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin: 17px 0;
+        }
+
+        .detail-box {
+            padding: 12px;
+            border: 1px solid #e5edfa;
+            border-radius: 9px;
+            background: white;
+            min-width: 0;
+        }
+
+        .detail-label {
+            margin-bottom: 5px;
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .detail-value {
+            color: var(--navy);
+            font-size: 12px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+            margin-top: 15px;
+        }
+
+        .actions form { margin: 0; }
+
+        .empty-state {
+            padding: 35px 15px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 900px;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        th, td {
+            padding: 13px 12px;
+            border-bottom: 1px solid #e8eef8;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        th {
+            background: #e8f1ff;
+            color: #244879;
+            font-weight: 750;
+        }
+
+        tbody tr:hover { background: #f4f8ff; }
+
+        td form { margin: 0; }
+
+        td button {
+            padding: 8px 10px;
+            font-size: 11px;
+        }
+
+        @media (max-width: 1100px) {
+            .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .slot-list { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 850px) {
+            .layout { display: block; }
+            .sidebar { width: 100%; padding: 12px; }
+            .brand { padding: 6px 10px 12px; }
+            .nav-label { display: none; }
+            .sidebar nav { display: flex; gap: 7px; overflow-x: auto; }
+            .nav-link { flex-shrink: 0; margin: 0; padding: 10px; }
+            .nav-link span:last-child { white-space: nowrap; }
+            .content { padding: 20px; }
+        }
+
+        @media (max-width: 560px) {
+            .summary-grid, .form-grid, .details { grid-template-columns: 1fr; }
+            .content { padding: 14px; }
+            .panel { padding: 16px; }
+            .topbar { padding: 14px; }
+            .slot-heading { align-items: flex-start; }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Examination Management Portal</h1>
-    <h2>Manage Examination Slots</h2>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">🎓</div>
+            <div>
+                ExamPortal
+                <small>Examination Management</small>
+            </div>
+        </div>
 
-    {% with messages = get_flashed_messages() %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+        <div class="nav-label">ADMINISTRATION</div>
+        <nav>
+            <a class="nav-link" href="{{ url_for('auth.admin_dashboard') }}">
+                <span class="nav-icon">▦</span><span>Dashboard</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_users') }}">
+                <span class="nav-icon">♙</span><span>Manage Users</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_examiners') }}">
+                <span class="nav-icon">✓</span><span>Approve Examiners</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_courses') }}">
+                <span class="nav-icon">▤</span><span>Manage Courses</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_examinations') }}">
+                <span class="nav-icon">▦</span><span>Examinations</span>
+            </a>
+            <a class="nav-link active" href="{{ url_for('auth.manage_slots') }}">
+                <span class="nav-icon">◷</span><span>Examination Slots</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.manage_bookings') }}">
+                <span class="nav-icon">▣</span><span>Bookings</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.examination_history') }}">
+                <span class="nav-icon">◴</span><span>Exam History</span>
+            </a>
+            <a class="nav-link" href="{{ url_for('auth.logout') }}">
+                <span class="nav-icon">⇥</span><span>Logout</span>
+            </a>
+        </nav>
+    </aside>
 
-    <hr>
+    <main class="main">
+        <header class="topbar">
+            <div class="breadcrumb">
+                Home &nbsp;/&nbsp; Administration &nbsp;/&nbsp;
+                <strong>Examination Slots</strong>
+            </div>
 
-    <h3>Create Examination Slot</h3>
+            <div class="admin-chip">
+                <div class="avatar">♙</div>
+                <div>
+                    {{ current_user.name }}
+                    <div style="color:#8090aa;font-size:11px;font-weight:400">
+                        Administrator
+                    </div>
+                </div>
+            </div>
+        </header>
 
-    <form method="POST" action="{{ url_for('auth.manage_slots') }}">
+        <div class="content">
+            <h1 class="page-title">Manage Examination Slots</h1>
+            <p class="subtitle">
+                Schedule examination sessions, assign examiners, and control slot availability.
+            </p>
 
-        <label for="examination_id">Examination:</label>
-        <select id="examination_id" name="examination_id" required>
-            <option value="">Select Examination</option>
-            {% for examination in examinations %}
-                <option
-                    value="{{ examination.id }}"
-                    {% if not examination.slot_creation_open %}disabled{% endif %}
-                >
-                    {{ examination.title }}
-                    {% if not examination.slot_creation_open %}
-                        (Slot Creation Closed)
-                    {% endif %}
-                </option>
-            {% endfor %}
-        </select>
-        <br><br>
-
-        <label for="examiner_id">Examiner:</label>
-        <select id="examiner_id" name="examiner_id" required>
-            <option value="">Select Examiner</option>
-            {% for examiner in examiners %}
-                <option value="{{ examiner.id }}">
-                    {{ examiner.name }} ({{ examiner.email }})
-                </option>
-            {% endfor %}
-        </select>
-        <br><br>
-
-        <label for="slot_date">Slot Date:</label>
-        <input type="date" id="slot_date" name="slot_date" required>
-        <br><br>
-
-        <label for="start_time">Start Time:</label>
-        <input type="time" id="start_time" name="start_time" required>
-        <br><br>
-
-        <label for="end_time">End Time:</label>
-        <input type="time" id="end_time" name="end_time" required>
-        <br><br>
-
-        <label for="capacity">Capacity:</label>
-        <input
-            type="number"
-            id="capacity"
-            name="capacity"
-            min="1"
-            value="1"
-            required
-        >
-        <br><br>
-
-        <button type="submit">Create Slot</button>
-    </form>
-
-    <hr>
-
-    <h3>Existing Examination Slots</h3>
-
-    {% if slots %}
-        <table border="1" cellpadding="8" cellspacing="0">
-            <thead>
-                <tr>
-                    <th>Slot ID</th>
-                    <th>Examination</th>
-                    <th>Examiner</th>
-                    <th>Date</th>
-                    <th>Start Time</th>
-                    <th>End Time</th>
-                    <th>Capacity</th>
-                    <th>Status</th>
-                    <th>Change Status</th>
-                    <th>Edit Slot</th>
-                    <th>Reassign Examiner</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                {% for slot in slots %}
-                    <tr>
-                        <td>{{ slot.id }}</td>
-                        <td>{{ slot.examination.title }}</td>
-                        <td>{{ slot.examiner.name }}</td>
-                        <td>{{ slot.slot_date }}</td>
-                        <td>{{ slot.start_time }}</td>
-                        <td>{{ slot.end_time }}</td>
-                        <td>{{ slot.capacity }}</td>
-
-                        <td>
-                            {% if slot.is_active %}
-                                Active
-                            {% else %}
-                                Inactive
-                            {% endif %}
-                        </td>
-
-                        <td>
-                            <form
-                                method="POST"
-                                action="{{ url_for(
-                                    'auth.toggle_slot',
-                                    slot_id=slot.id
-                                ) }}"
-                                onsubmit="return confirm(
-                                    'Are you sure you want to change this slot status?'
-                                );"
-                            >
-                                {% if slot.is_active %}
-                                    <button type="submit">Deactivate</button>
-                                {% else %}
-                                    <button type="submit">Reactivate</button>
-                                {% endif %}
-                            </form>
-                        </td>
-
-                        <td>
-                            {% if not slot.examination.booking_open %}
-                                <a href="{{ url_for(
-                                    'auth.edit_slot',
-                                    slot_id=slot.id
-                                ) }}">Edit</a>
-                            {% else %}
-                                Editing closed
-                            {% endif %}
-                        </td>
-
-                        <td>
-                            <a href="{{ url_for(
-                                'auth.reassign_examiner',
-                                slot_id=slot.id
-                            ) }}">Reassign</a>
-                        </td>
-                    </tr>
+            {% with messages = get_flashed_messages() %}
+                {% for message in messages %}
+                    <div class="flash-message" role="alert">{{ message }}</div>
                 {% endfor %}
-            </tbody>
-        </table>
-    {% else %}
-        <p>No examination slots found.</p>
-    {% endif %}
+            {% endwith %}
 
-    <br>
+            <section class="summary-grid">
+                <div class="summary-card blue">
+                    <div class="summary-icon">◷</div>
+                    <div>
+                        <div class="summary-label">Total Slots</div>
+                        <div class="summary-value">{{ slots | length }}</div>
+                        <div class="summary-note">Slots in the current list</div>
+                    </div>
+                </div>
 
-    <a href="{{ url_for('auth.admin_dashboard') }}">
-        Back to Admin Dashboard
-    </a>
+                <div class="summary-card green">
+                    <div class="summary-icon">✓</div>
+                    <div>
+                        <div class="summary-label">Active Slots</div>
+                        <div class="summary-value">
+                            {{ slots | selectattr('is_active') | list | length }}
+                        </div>
+                        <div class="summary-note">Currently active sessions</div>
+                    </div>
+                </div>
+
+                <div class="summary-card purple">
+                    <div class="summary-icon">♙</div>
+                    <div>
+                        <div class="summary-label">Available Examiners</div>
+                        <div class="summary-value">{{ examiners | length }}</div>
+                        <div class="summary-note">Examiners available for assignment</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2 class="section-title">Create Examination Slot</h2>
+                <p class="section-description">
+                    Select an examination and examiner, then set the date, time, and participant capacity.
+                </p>
+
+                <form method="POST" action="{{ url_for('auth.manage_slots') }}">
+                    <div class="form-grid">
+                        <div>
+                            <label for="examination_id">Examination *</label>
+                            <select id="examination_id" name="examination_id" required>
+                                <option value="">Select Examination</option>
+                                {% for examination in examinations %}
+                                    <option
+                                        value="{{ examination.id }}"
+                                        {% if not examination.slot_creation_open %}disabled{% endif %}
+                                    >
+                                        {{ examination.title }}
+                                        {% if not examination.slot_creation_open %}
+                                            (Slot Creation Closed)
+                                        {% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="examiner_id">Examiner *</label>
+                            <select id="examiner_id" name="examiner_id" required>
+                                <option value="">Select Examiner</option>
+                                {% for examiner in examiners %}
+                                    <option value="{{ examiner.id }}">
+                                        {{ examiner.name }} ({{ examiner.email }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="slot_date">Slot Date *</label>
+                            <input type="date" id="slot_date" name="slot_date" required>
+                        </div>
+
+                        <div>
+                            <label for="capacity">Participant Capacity *</label>
+                            <input type="number"
+                                   id="capacity"
+                                   name="capacity"
+                                   min="1"
+                                   value="1"
+                                   required>
+                        </div>
+
+                        <div>
+                            <label for="start_time">Start Time *</label>
+                            <input type="time" id="start_time" name="start_time" required>
+                        </div>
+
+                        <div>
+                            <label for="end_time">End Time *</label>
+                            <input type="time" id="end_time" name="end_time" required>
+                        </div>
+
+                        <div>
+                            <button type="submit">＋ Create Slot</button>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            <section class="panel">
+                <h2 class="section-title">Existing Examination Slots</h2>
+                <p class="section-description">
+                    Review assigned examiners, session timings, capacity, and slot status.
+                </p>
+
+                {% if slots %}
+                    <div class="slot-list">
+                        {% for slot in slots %}
+                            <article class="slot-card">
+                                <div class="slot-heading">
+                                    <div>
+                                        <div class="muted">SLOT ID: {{ slot.id }}</div>
+                                        <h3 class="slot-title">
+                                            {{ slot.examination.title }}
+                                        </h3>
+                                        <div class="muted">
+                                            Examiner:
+                                            {{ slot.examiner.name if slot.examiner else "Not assigned" }}
+                                        </div>
+                                    </div>
+
+                                    {% if slot.is_active %}
+                                        <span class="status active-status">Active</span>
+                                    {% else %}
+                                        <span class="status inactive-status">Inactive</span>
+                                    {% endif %}
+                                </div>
+
+                                <div class="details">
+                                    <div class="detail-box">
+                                        <div class="detail-label">Date</div>
+                                        <div class="detail-value">{{ slot.slot_date }}</div>
+                                    </div>
+
+                                    <div class="detail-box">
+                                        <div class="detail-label">Capacity</div>
+                                        <div class="detail-value">{{ slot.capacity }} students</div>
+                                    </div>
+
+                                    <div class="detail-box">
+                                        <div class="detail-label">Start Time</div>
+                                        <div class="detail-value">{{ slot.start_time }}</div>
+                                    </div>
+
+                                    <div class="detail-box">
+                                        <div class="detail-label">End Time</div>
+                                        <div class="detail-value">{{ slot.end_time }}</div>
+                                    </div>
+                                </div>
+
+                                <div class="actions">
+                                    <form method="POST"
+                                          action="{{ url_for('auth.toggle_slot', slot_id=slot.id) }}"
+                                          onsubmit="return confirm('Are you sure you want to change this slot status?');">
+                                        {% if slot.is_active %}
+                                            <button class="danger" type="submit">Deactivate</button>
+                                        {% else %}
+                                            <button class="success" type="submit">Reactivate</button>
+                                        {% endif %}
+                                    </form>
+
+                                    {% if not slot.examination.booking_open %}
+                                        <a class="button-link secondary"
+                                           href="{{ url_for('auth.edit_slot', slot_id=slot.id) }}">
+                                            Edit Slot
+                                        </a>
+                                    {% else %}
+                                        <span class="status closed-status">Editing Closed</span>
+                                    {% endif %}
+
+                                    <a class="button-link"
+                                       href="{{ url_for('auth.reassign_examiner', slot_id=slot.id) }}">
+                                        Reassign Examiner
+                                    </a>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <h3>No examination slots found</h3>
+                        <p>Create an examination slot using the form above.</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <a class="button-link secondary"
+               href="{{ url_for('auth.admin_dashboard') }}">
+                ← Back to Admin Dashboard
+            </a>
+        </div>
+
+        <footer style="padding:20px 30px;color:#8998b0;font-size:11px;text-align:center">
+            Examination Management Portal · Administration Workspace
+        </footer>
+    </main>
+</div>
 </body>
 </html>
