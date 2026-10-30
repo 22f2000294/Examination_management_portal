@@ -150,6 +150,7 @@
             <p>Modify the fields below and save your changes.</p>
 
             <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="course_name">Course Name *</label>
                     <input

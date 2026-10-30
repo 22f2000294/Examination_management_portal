@@ -1,5 +1,7 @@
 from flask import current_app
+from flask import abort
 from datetime import datetime
+import math
 from sqlalchemy.exc import SQLAlchemyError
 from flask import (
     Blueprint,
@@ -32,6 +34,7 @@ from app.models import User, Examination, ExaminationSlot, Booking
 
 
 auth_bp = Blueprint("auth", __name__)
+
 
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
@@ -86,10 +89,12 @@ def register():
         user = User(
             name=name,
             email=email,
-            password_hash=generate_password_hash(password),
             role=role,
             is_approved=(role == "Student")
         )
+
+        # Hash the password
+        user.set_password(password)
 
         db.session.add(user)
         db.session.commit()
@@ -102,6 +107,7 @@ def register():
         return redirect(url_for("auth.login"))
 
     return render_template("register.html")
+
 
 
 
@@ -120,12 +126,16 @@ def login():
         password = request.form.get("password", "")
 
         user = User.query.filter_by(email=email).first()
+
+        # Check account status
         if user and not user.is_active:
             flash("Your account has been deactivated. Please contact the Admin.")
             return redirect(url_for("auth.login"))
 
-        if user and check_password_hash(user.password_hash, password):
+        # Verify password using User model method
+        if user and user.check_password(password):
 
+            # Check Examiner approval
             if user.role == "Examiner" and not user.is_approved:
                 flash("Your examiner account is awaiting approval.")
                 return redirect(url_for("auth.login"))
@@ -159,8 +169,7 @@ def logout():
 @login_required
 def admin_dashboard():
     if current_user.role != "Admin":
-        flash("You are not authorized to access this page.")
-        return redirect(url_for("home"))
+        abort(403)
 
     from app.models import (
         Course,
@@ -242,8 +251,7 @@ def admin_dashboard():
 @login_required
 def student_dashboard():
     if current_user.role != "Student":
-        flash("You are not authorized to access this page.")
-        return redirect(url_for("home"))
+        abort(403)
 
     from datetime import datetime
     from app.models import ExaminationSlot, Booking
@@ -351,8 +359,7 @@ def student_dashboard():
 @login_required
 def examiner_dashboard():
     if current_user.role != "Examiner":
-        flash("You are not authorized to access this page.")
-        return redirect(url_for("home"))
+        abort(403)
 
     if not current_user.is_approved:
         logout_user()
@@ -885,8 +892,7 @@ def manage_examinations():
 @login_required
 def edit_examination(examination_id):
     if current_user.role != "Admin":
-        flash("You are not authorized to access this page.")
-        return redirect(url_for("home"))
+        abort(403)
 
     from datetime import datetime
     from app.models import Course, Examination
@@ -1891,27 +1897,33 @@ def toggle_examination_setting(examination_id, setting):
     return redirect(url_for("auth.manage_examinations"))
 
 
+
 @auth_bp.route(
     "/examiner/bookings/<int:booking_id>/evaluate",
     methods=["GET", "POST"]
 )
 @login_required
 def evaluate_booking(booking_id):
+    import math
+
+    from flask import current_app
     from app.models import Booking, BookingRubricScore
 
+    # 1. Check examiner role and approval.
     if current_user.role != "Examiner":
-        flash("You are not authorized to access this page.")
-        return redirect(url_for("home"))
+        abort(403)
 
     if not current_user.is_approved:
         flash("Your examiner account is awaiting approval.")
-        return redirect(url_for("auth.examiner_dashboard"))
+        return redirect(url_for("auth.login"))
 
+    # 2. Ensure the booking belongs to a slot assigned to this examiner.
     booking = Booking.query.join(Booking.slot).filter(
         Booking.id == booking_id,
         Booking.slot.has(examiner_id=current_user.id)
     ).first_or_404()
 
+    # 3. Reject bookings that cannot be evaluated.
     if booking.status == "Cancelled":
         flash("Cancelled bookings cannot be evaluated.")
         return redirect(
@@ -1921,8 +1933,10 @@ def evaluate_booking(booking_id):
             )
         )
 
-    total_marks = booking.slot.examination.total_marks
-    rubrics = booking.slot.examination.rubrics
+    examination = booking.slot.examination
+    total_marks = examination.total_marks
+    rubrics = examination.rubrics
+
     if not rubrics:
         flash("No evaluation rubrics are configured for this examination.")
         return redirect(
@@ -1932,11 +1946,21 @@ def evaluate_booking(booking_id):
             )
         )
 
+    # 4. Load existing rubric scores.
     saved_scores = {
         score.rubric_id: score
         for score in booking.rubric_scores
     }
 
+    # Reuse one context for every render_template() call.
+    template_context = {
+        "booking": booking,
+        "total_marks": total_marks,
+        "rubrics": rubrics,
+        "saved_scores": saved_scores
+    }
+
+    # 5. Validate and save submitted evaluation.
     if request.method == "POST":
         feedback = request.form.get("feedback", "").strip()
         rubric_marks = {}
@@ -1954,10 +1978,17 @@ def evaluate_booking(booking_id):
                 )
                 return render_template(
                     "evaluate_booking.html",
-                    booking=booking,
-                    total_marks=total_marks,
-                    rubrics=rubrics,
-                    saved_scores=saved_scores
+                    **template_context
+                )
+
+            if not math.isfinite(marks):
+                flash(
+                    f"Enter valid finite marks for: "
+                    f"{rubric.criterion}."
+                )
+                return render_template(
+                    "evaluate_booking.html",
+                    **template_context
                 )
 
             if not 0 <= marks <= rubric.maximum_marks:
@@ -1967,27 +1998,23 @@ def evaluate_booking(booking_id):
                 )
                 return render_template(
                     "evaluate_booking.html",
-                    booking=booking,
-                    total_marks=total_marks,
-                    rubrics=rubrics,
-                    saved_scores=saved_scores
+                    **template_context
                 )
 
             rubric_marks[rubric.id] = marks
             rubric_total += marks
 
+        # Ensure the combined score does not exceed examination marks.
         if rubric_total > total_marks:
             flash(
                 f"Total rubric marks cannot exceed {total_marks}."
             )
             return render_template(
                 "evaluate_booking.html",
-                booking=booking,
-                total_marks=total_marks,
-                rubrics=rubrics,
-                saved_scores=saved_scores
+                **template_context
             )
 
+        # 6. Update or create rubric scores.
         for rubric in rubrics:
             score = saved_scores.get(rubric.id)
 
@@ -2004,9 +2031,34 @@ def evaluate_booking(booking_id):
         booking.feedback = feedback
         booking.status = "Completed"
 
-        db.session.commit()
+        # 7. Commit changes safely.
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+            current_app.logger.exception(
+                "Failed to save booking evaluation."
+            )
+
+            flash(
+                "Unable to save the evaluation. Please try again."
+            )
+
+            # Reload saved scores after rollback.
+            saved_scores = {
+                score.rubric_id: score
+                for score in booking.rubric_scores
+            }
+            template_context["saved_scores"] = saved_scores
+
+            return render_template(
+                "evaluate_booking.html",
+                **template_context
+            )
 
         flash("Rubric-based evaluation saved successfully.")
+
         return redirect(
             url_for(
                 "auth.examiner_slot_bookings",
@@ -2014,13 +2066,12 @@ def evaluate_booking(booking_id):
             )
         )
 
+    # 8. Display the evaluation form.
     return render_template(
         "evaluate_booking.html",
-        booking=booking,
-        total_marks=total_marks,
-        rubrics=rubrics,
-        saved_scores=saved_scores
+        **template_context
     )
+
 
 @auth_bp.route("/examiner/update-profile", methods=["GET", "POST"])
 @login_required
