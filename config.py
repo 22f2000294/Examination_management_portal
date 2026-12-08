@@ -12,10 +12,13 @@ class Config:
 
     _db_url = os.environ.get("DATABASE_URL")
     if _db_url:
-        # Permanent database (Neon Postgres) agar kabhi lagao to
-        SQLALCHEMY_DATABASE_URI = _db_url.replace(
-            "postgres://", "postgresql://", 1
-        )
+        # Neon Postgres — psycopg (v3) driver ke saath
+        if _db_url.startswith("postgres://"):
+            _db_url = "postgresql+psycopg://" + _db_url[len("postgres://"):]
+        elif _db_url.startswith("postgresql://"):
+            _db_url = "postgresql+psycopg://" + _db_url[len("postgresql://"):]
+        SQLALCHEMY_DATABASE_URI = _db_url
+        
     elif os.environ.get("VERCEL"):
         # Vercel pe sirf /tmp me file ban sakti hai
         SQLALCHEMY_DATABASE_URI = "sqlite:////tmp/examination.db"
