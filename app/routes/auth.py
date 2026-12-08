@@ -156,6 +156,12 @@ def login():
     return render_template("login.html")
 
 
+
+@auth_bp.route("/")
+def home():
+    return redirect(url_for("auth.login"))
+
+
 @auth_bp.route("/logout")
 @login_required
 def logout():
