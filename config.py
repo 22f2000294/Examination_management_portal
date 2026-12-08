@@ -1,4 +1,3 @@
-
 import os
 
 
@@ -11,17 +10,24 @@ class Config:
             "Please configure it before starting the application."
         )
 
-    SQLALCHEMY_DATABASE_URI = "sqlite:///examination.db"
+    _db_url = os.environ.get("DATABASE_URL")
+    if _db_url:
+        # Permanent database (Neon Postgres) agar kabhi lagao to
+        SQLALCHEMY_DATABASE_URI = _db_url.replace(
+            "postgres://", "postgresql://", 1
+        )
+    elif os.environ.get("VERCEL"):
+        # Vercel pe sirf /tmp me file ban sakti hai
+        SQLALCHEMY_DATABASE_URI = "sqlite:////tmp/examination.db"
+    else:
+        # Local pe pehle jaisa hi chalega
+        SQLALCHEMY_DATABASE_URI = "sqlite:///examination.db"
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # Session cookie security
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    
 
-    # Enable HTTPS-only cookies in production.
-    # Keep False when running locally over HTTP.
     SESSION_COOKIE_SECURE = (
         os.environ.get("SESSION_COOKIE_SECURE", "False").lower()
         == "true"

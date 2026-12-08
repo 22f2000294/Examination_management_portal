@@ -4,3 +4,24 @@ __pycache__/
 instance/
 .env
 .vscode/
+
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+venv/
+.venv/
+
+# Environment variables and secret keys
+.env
+.env.*
+
+# Database files
+instance/*.db
+instance/*.sqlite
+instance/*.sqlite3
+
+# Generated ZIP files
+*.zip
