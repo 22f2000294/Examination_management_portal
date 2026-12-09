@@ -544,6 +544,7 @@
 
                 <form method="POST" action="{{ url_for('auth.manage_slots') }}">
                     <div class="form-grid">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div>
                             <label for="examination_id">Examination *</label>
                             <select id="examination_id" name="examination_id" required>
@@ -661,6 +662,7 @@
                                     <form method="POST"
                                           action="{{ url_for('auth.toggle_slot', slot_id=slot.id) }}"
                                           onsubmit="return confirm('Are you sure you want to change this slot status?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         {% if slot.is_active %}
                                             <button class="danger" type="submit">Deactivate</button>
                                         {% else %}

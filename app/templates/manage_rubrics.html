@@ -848,6 +848,7 @@
 
                 <form method="POST">
                     <div class="form-grid">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                         <div class="form-group">
                             <label for="criterion">Criterion Name *</label>
@@ -996,6 +997,7 @@
                                             <form method="POST"
                                                   action="{{ url_for('auth.delete_rubric', rubric_id=rubric.id) }}"
                                                   onsubmit="return confirm('Are you sure you want to delete this rubric?');">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                                                 <button type="submit"
                                                         class="button button-danger">

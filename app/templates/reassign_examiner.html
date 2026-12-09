@@ -165,6 +165,7 @@
             {% if examiners %}
                 <form method="POST"
                       action="{{ url_for('auth.reassign_examiner', slot_id=slot.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                     <label for="examiner_id">New Examiner *</label>
 

@@ -119,6 +119,7 @@
                                             method="POST"
                                             action="{{ url_for('auth.student_bookings') }}"
                                         >
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                             <input
                                                 type="hidden"
                                                 name="slot_id"

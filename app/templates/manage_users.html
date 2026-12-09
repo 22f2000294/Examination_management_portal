@@ -534,6 +534,7 @@
                                                 <form method="POST"
                                                       action="{{ url_for('auth.deactivate_user', user_id=user.id) }}"
                                                       onsubmit="return confirm('Deactivate this user?');">
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                                     <button class="button button-danger"
                                                             type="submit">
                                                         Deactivate
@@ -542,6 +543,7 @@
                                             {% else %}
                                                 <form method="POST"
                                                       action="{{ url_for('auth.reactivate_user', user_id=user.id) }}">
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                                     <button class="button button-success"
                                                             type="submit">
                                                         Reactivate

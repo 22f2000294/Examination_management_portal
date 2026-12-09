@@ -532,6 +532,7 @@
                                                 action="{{ url_for('auth.approve_examiner', user_id=examiner.id) }}"
                                                 onsubmit="return confirm('Approve this examiner account?');"
                                             >
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                                 <button class="approve-button" type="submit">
                                                     ✓ Approve Examiner
                                                 </button>

@@ -550,6 +550,7 @@
                 {% if courses %}
                     <form method="POST"
                           action="{{ url_for('auth.manage_examinations') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="form-grid">
                             <div>
                                 <label for="title">Examination Title *</label>
@@ -738,6 +739,7 @@
 
                                     <form method="POST"
                                           action="{{ url_for('auth.toggle_examination_setting', examination_id=examination.id, setting='booking') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         {% if examination.booking_open %}
                                             <button class="close-button" type="submit">
                                                 Close Student Booking
@@ -763,6 +765,7 @@
                                         <form method="POST"
                                               action="{{ url_for('auth.deactivate_examination', examination_id=examination.id) }}"
                                               onsubmit="return confirm('Deactivate this examination?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                             <button class="danger" type="submit">
                                                 Deactivate
                                             </button>
@@ -771,6 +774,7 @@
                                         <form method="POST"
                                               action="{{ url_for('auth.reactivate_examination', examination_id=examination.id) }}"
                                               onsubmit="return confirm('Reactivate this examination?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                             <button class="success" type="submit">
                                                 Reactivate Examination
                                             </button>

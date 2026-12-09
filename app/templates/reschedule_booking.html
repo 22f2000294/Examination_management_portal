@@ -285,6 +285,7 @@
             {% if available_slots %}
                 <form method="POST"
                       action="{{ url_for('auth.reschedule_booking', booking_id=booking.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                     <div class="form-group">
                         <label for="slot_id">
